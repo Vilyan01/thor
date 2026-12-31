@@ -5,3 +5,4 @@
 pub mod _entities;
 pub mod agent_memories;
 pub mod users;
+pub mod workouts;

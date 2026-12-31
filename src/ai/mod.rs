@@ -12,6 +12,7 @@ pub mod agents;
 pub mod prompt;
 pub mod providers;
 pub mod settings;
+pub mod tools;
 
 use providers::{llama_cpp::LlamaCpp, openrouter::OpenRouter, stub::Stub};
 use settings::{AiSettings, ProviderSettings};

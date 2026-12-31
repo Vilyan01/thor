@@ -2,3 +2,4 @@
 
 pub use super::agent_memories::Entity as AgentMemories;
 pub use super::users::Entity as Users;
+pub use super::workouts::Entity as Workouts;

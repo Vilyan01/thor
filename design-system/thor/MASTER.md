@@ -103,7 +103,7 @@ Controls are 56px tall (`h-14`); 48px (`h-12`) is the compact size and the minim
 
 - `transition-colors duration-200` on interactive elements, always paired with `motion-reduce:transition-none`.
 - Hover and press change color only. Nothing moves or resizes.
-- No looping or autoplaying animation.
+- No looping or autoplaying animation, except `motion-safe:animate-pulse` on a skeleton that stands in for content being generated.
 
 ## Forms
 

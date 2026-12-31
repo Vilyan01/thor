@@ -1,0 +1,6 @@
+<p class="text-muted-foreground">
+  {{ exercise.sets | length }} × {{ exercise.target }} {{ t(key=exercise.unit_key, lang="en-US") }}
+  {% if exercise.load %}· {{ exercise.load }}{% endif %}
+  {% if exercise.rest_seconds > 0 %}· {{ t(key="workout-rest", lang="en-US") }} {{ exercise.rest_seconds }} s{% endif %}
+</p>
+{% if exercise.notes %}<p class="text-muted-foreground">{{ exercise.notes }}</p>{% endif %}

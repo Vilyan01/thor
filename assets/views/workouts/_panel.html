@@ -1,0 +1,100 @@
+<section id="workout-panel" class="grid gap-6 bg-surface p-6 sm:p-8" aria-live="polite">
+  {% if panel.state == "empty" %}
+  <p class="text-muted-foreground">{{ t(key="workout-empty", lang="en-US") }}</p>
+  <form action="/workouts" method="post">
+    <button type="submit" class="btn btn-primary" data-turbo-submits-with="{{ t(key="workout-generate-submitting", lang="en-US") }}">{{ t(key="workout-generate", lang="en-US") }}</button>
+  </form>
+  {% elif panel.state == "generating" %}
+  <p class="text-muted-foreground">{{ t(key="workout-generating", lang="en-US") }}</p>
+  <div role="status" aria-hidden="true" class="grid gap-4 motion-safe:animate-pulse">
+    <div class="h-8 w-2/3 bg-muted"></div>
+    <div class="h-4 w-full bg-muted"></div>
+    <div class="h-4 w-5/6 bg-muted"></div>
+    <div class="h-14 w-full bg-muted"></div>
+    <div class="h-14 w-full bg-muted"></div>
+    <div class="h-14 w-full bg-muted"></div>
+  </div>
+  {% elif panel.state == "failed" %}
+  <div role="alert" class="alert-error">
+    <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <p>{{ t(key="workout-failed", lang="en-US") }}</p>
+  </div>
+  <form action="/workouts" method="post">
+    <button type="submit" class="btn btn-primary" data-turbo-submits-with="{{ t(key="workout-generate-submitting", lang="en-US") }}">{{ t(key="workout-retry", lang="en-US") }}</button>
+  </form>
+  {% else %}
+  <div class="grid gap-3">
+    <h2 class="heading text-3xl">{{ panel.plan.title }}</h2>
+    <p class="text-lg">{{ panel.plan.summary }}</p>
+    <p class="label">{{ panel.plan.estimated_minutes }} {{ t(key="workout-minutes", lang="en-US") }}</p>
+  </div>
+  {% if panel.state == "ready" %}
+  <form id="workout-report-form" action="/workouts/{{ panel.id }}/report" method="post" class="grid gap-8">
+    {% if panel.error %}
+    <div id="workout-report-error" role="alert" class="alert-error">
+    <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <p>{{ t(key="workout-report-error", lang="en-US") }}</p>
+  </div>
+    {% endif %}
+    {% for exercise in panel.plan.exercises %}
+    <fieldset class="grid gap-3">
+      <legend class="heading text-2xl">{{ exercise.name }}</legend>
+      {% include "workouts/_exercise_details.html" %}
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {% for set in exercise.sets %}
+        <div class="grid gap-2">
+          <label class="label" for="{{ set.field_id }}">{{ t(key="workout-set", lang="en-US") }} {{ set.number }} ({{ t(key=exercise.unit_key, lang="en-US") }})</label>
+          <input class="input" id="{{ set.field_id }}" name="amounts" type="number" inputmode="numeric" min="0" max="10000" step="1" required value="{{ set.value }}" placeholder="{{ exercise.target }}"{% if set.invalid %} aria-invalid="true" aria-describedby="workout-report-error"{% endif %}>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="grid gap-2">
+      <label class="label" for="workout-notes">{{ t(key="workout-notes", lang="en-US") }}</label>
+      <textarea class="input h-32 py-3" id="workout-notes" name="notes" maxlength="2000">{{ panel.notes }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary" data-turbo-submits-with="{{ t(key="workout-report-submitting", lang="en-US") }}">{{ t(key="workout-report-submit", lang="en-US") }}</button>
+  </form>
+  {% else %}
+  {% for exercise in panel.plan.exercises %}
+  <div class="grid gap-3">
+    <h3 class="heading text-2xl">{{ exercise.name }}</h3>
+    {% include "workouts/_exercise_details.html" %}
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {% for set in exercise.sets %}
+      <p>{{ t(key="workout-set", lang="en-US") }} {{ set.number }}: {{ set.value }} {{ t(key=exercise.unit_key, lang="en-US") }}</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if panel.notes %}
+  <div class="grid gap-2">
+    <p class="label">{{ t(key="workout-your-notes", lang="en-US") }}</p>
+    <p class="whitespace-pre-line">{{ panel.notes }}</p>
+  </div>
+  {% endif %}
+  {% if panel.state == "reviewing" %}
+  <p class="text-muted-foreground">{{ t(key="workout-reviewing", lang="en-US") }}</p>
+  <div role="status" aria-hidden="true" class="grid gap-4 motion-safe:animate-pulse">
+    <div class="h-4 w-full bg-muted"></div>
+    <div class="h-4 w-5/6 bg-muted"></div>
+    <div class="h-4 w-2/3 bg-muted"></div>
+  </div>
+  {% elif panel.state == "review_failed" %}
+  <div role="alert" class="alert-error">
+    <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <p>{{ t(key="workout-review-failed", lang="en-US") }}</p>
+  </div>
+  <form action="/workouts/{{ panel.id }}/review" method="post">
+    <button type="submit" class="btn btn-primary" data-turbo-submits-with="{{ t(key="workout-generate-submitting", lang="en-US") }}">{{ t(key="workout-retry", lang="en-US") }}</button>
+  </form>
+  {% else %}
+  <div class="grid gap-3">
+    <h3 class="heading text-2xl">{{ t(key="workout-feedback", lang="en-US") }}</h3>
+    <p class="whitespace-pre-line">{{ panel.feedback }}</p>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+</section>

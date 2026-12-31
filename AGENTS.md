@@ -4,7 +4,7 @@
 
 Thor is a single-user fitness app, planned around two cooperating AI agents: a personal trainer and a nutritionist. They share memory in Postgres, and the app is used mostly from an iPad. Read `PRODUCT.md` before designing a feature.
 
-**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails) plus a cookie-session login page, a placeholder signed-in home page, and the agent foundation: an AI gateway, both agents, their shared memory, and the `agent:ask` task. There is no workout, nutrition plan, or vacation code, and no agent endpoint. Read `design-system/thor/MASTER.md` before building a page. `README.md` is starter boilerplate.
+**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails) plus a cookie-session login page, the agent foundation (an AI gateway with tool calling, both agents, their shared memory, and the `agent:ask` task), and today's workout on the signed-in home page: the trainer builds it, the operator reports it, and the trainer reviews it. There is no nutrition plan or vacation code. Read `design-system/thor/MASTER.md` before building a page. `README.md` is starter boilerplate.
 
 ## Architecture & Data Flow
 
@@ -17,10 +17,13 @@ request → middleware (config/*.yaml) → controller → model method → SeaOR
 ```
 
 - `src/bin/main.rs` runs the CLI with `App` and `Migrator`. `src/app.rs` implements `Hooks`, which wires routes, workers, tasks, initializers, truncate, and seed.
-- `src/controllers/auth.rs` serves JSON under `/api/auth`. `src/controllers/sessions.rs` signs browsers in and out with a cookie session (`/login`, `/logout`). `src/controllers/page.rs` renders `/` for the signed-in user.
+- `src/controllers/auth.rs` serves JSON under `/api/auth`. `src/controllers/sessions.rs` signs browsers in and out with a cookie session (`/login`, `/logout`). `src/controllers/page.rs` renders `/` for the signed-in user. `src/controllers/workouts.rs` handles the workout panel on that page.
 - `src/models/users.rs` holds the domain logic on top of the generated entity in `src/models/_entities/users.rs`.
 - `src/ai/` is the AI gateway. `settings.ai.provider.kind` in config selects the provider: `stub` in development and tests, `openrouter` in production. `llama_cpp` is opt-in through `config/development.local.yaml`; see `docs/llama-cpp.md`. `src/ai/agents.rs` defines the trainer (Thor) and the nutritionist (Loki), whose notes are shared through `agent_memories`.
 - `src/ai/prompt.rs` orders the prompt from most to least stable so providers can cache the prefix. Keep dates and other per-request values in the last part, and never update or delete `agent_memories` rows.
+- Agents call tools through the `Toolbox` trait in `src/ai/tools.rs`. A tool validates its arguments and answers with the list of errors, so the model can correct them.
+- `src/workers/workout_coach.rs` runs the trainer for one row of `workouts` and pushes the new panel to open pages over SSE (`GET /workouts/stream`). Broadcasts stay inside one process, so the page only updates by itself with `cargo loco start --server-and-worker`; with a separate worker it needs a reload.
+- `settings.time_zone` in config decides which date is today. Use `Settings::today()` (`src/data/settings.rs`), never the server's local date.
 - `src/initializers/view_engine.rs` sets up Tera and the Fluent `t()` function. Keep `assets/shared.ftl` outside `assets/i18n/`, or bundle building fails.
 
 ## Key Directories

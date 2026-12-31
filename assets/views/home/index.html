@@ -1,5 +1,7 @@
 {% extends "layouts/base.html" %}
 {% block content %}
+{# Outside the panel, so it stays connected when the panel is replaced. #}
+<turbo-stream-source src="/workouts/stream"></turbo-stream-source>
 <main class="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-16 px-6 py-8 sm:px-10">
   <header class="flex items-center justify-between">
     <div class="flex items-center gap-3">
@@ -13,7 +15,7 @@
   <div>
     <p class="text-sm font-semibold text-accent">{{ t(key="home-signed-in-as", lang="en-US") }} {{ name }}</p>
     <h1 class="display mt-3 text-6xl">{{ t(key="home-title", lang="en-US") }}</h1>
-    <p class="mt-4 text-muted-foreground">{{ t(key="home-subtitle", lang="en-US") }}</p>
   </div>
+  {% include "workouts/_panel.html" %}
 </main>
 {% endblock content %}
