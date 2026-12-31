@@ -86,6 +86,7 @@ cargo clippy --all-features -- -D warnings -W clippy::pedantic -W clippy::nurser
 - **Async work:** use a `BackgroundWorker`, never `tokio::spawn`. Recurring work is a `Task` plus a `scheduler:` entry in config.
 - **Transactions:** wrap multi-step invariants in `db.begin()` / `commit()`, as `create_with_password` does.
 - **Batteries first:** check Loco's ORM, queue, scheduler, mailer, storage, and cache before adding a crate.
+- **Commits:** use `type(scope): message`, such as `feat(api): add workout endpoint`, with one logical change per commit. See `DEVELOPMENT.md`.
 - **Naming:** plural tables and models (`users`), `noun:verb` tasks (`user:create`), kebab-case routes, and a `routes()` function per controller.
 
 Existing behavior to know before changing auth:
