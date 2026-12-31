@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use super::{agents::Agent, ChatRequest, Message, Part, Role};
+use super::{agents::Agent, ChatRequest, Message, Part};
 use crate::models::agent_memories;
 
 pub const MEMORY_HEADER: &str =
@@ -40,22 +40,14 @@ pub fn render_memories(memories: &[agent_memories::Model]) -> String {
 pub fn build(agent: Agent, memories: &[agent_memories::Model], prompt: &str) -> ChatRequest {
     ChatRequest {
         messages: vec![
-            Message {
-                role: Role::System,
-                parts: vec![stable(SHARED.trim_end().to_owned())],
-            },
-            Message {
-                role: Role::User,
-                parts: vec![
-                    stable(render_memories(memories)),
-                    stable(agent.persona().trim_end().to_owned()),
-                    Part {
-                        text: format!("## Request from the operator\n\n{}", prompt.trim()),
-                        cacheable: false,
-                    },
-                ],
-            },
+            Message::system(vec![stable(SHARED.trim_end().to_owned())]),
+            Message::user(vec![
+                stable(render_memories(memories)),
+                stable(agent.persona().trim_end().to_owned()),
+                Part::volatile(format!("## Request from the operator\n\n{}", prompt.trim())),
+            ]),
         ],
+        tools: Vec::new(),
     }
 }
 

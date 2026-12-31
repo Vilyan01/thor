@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use loco_rs::prelude::*;
-use serde_json::Value;
+use serde_json::{json, Value};
 
-use super::{ChatResponse, Usage};
+use super::{ChatResponse, Message, ToolCall, ToolSpec, Usage};
 
 pub mod llama_cpp;
 pub mod openrouter;
@@ -46,11 +46,53 @@ pub(crate) async fn post_chat(
     parse_response(provider, status, &body)
 }
 
+/// The `tools` field of an OpenAI-compatible request.
+pub(crate) fn tools_json(tools: &[ToolSpec]) -> Value {
+    tools
+        .iter()
+        .map(|tool| {
+            json!({
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.parameters,
+                },
+            })
+        })
+        .collect()
+}
+
+/// Adds the tool fields of `message` to its serialized form.
+pub(crate) fn with_tool_fields(mut json: Value, message: &Message) -> Value {
+    if !message.tool_calls.is_empty() {
+        json["tool_calls"] = message
+            .tool_calls
+            .iter()
+            .map(|call| {
+                json!({
+                    "id": call.id,
+                    "type": "function",
+                    "function": { "name": call.name, "arguments": call.arguments },
+                })
+            })
+            .collect();
+        if message.parts.is_empty() {
+            json["content"] = Value::Null;
+        }
+    }
+    if let Some(call_id) = &message.tool_call_id {
+        json["tool_call_id"] = json!(call_id);
+    }
+    json
+}
+
 /// Parses an OpenAI-compatible chat completion.
 ///
 /// # Errors
 ///
-/// When the status is not 2xx, the body is not JSON, or it holds no content
+/// When the status is not 2xx, the body is not JSON, or it holds neither
+/// content nor tool calls
 pub fn parse_response(provider: &str, status: u16, body: &str) -> Result<ChatResponse> {
     let json = serde_json::from_str::<Value>(body);
 
@@ -69,16 +111,44 @@ pub fn parse_response(provider: &str, status: u16, body: &str) -> Result<ChatRes
     let content = json
         .pointer("/choices/0/message/content")
         .and_then(Value::as_str)
-        .filter(|content| !content.trim().is_empty())
-        .ok_or_else(|| Error::string(&format!("{provider} returned no message content")))?;
+        .unwrap_or_default();
+    let tool_calls = parse_tool_calls(&json);
+    if content.trim().is_empty() && tool_calls.is_empty() {
+        return Err(Error::string(&format!(
+            "{provider} returned no message content"
+        )));
+    }
     let tokens = |pointer| json.pointer(pointer).and_then(Value::as_u64).unwrap_or(0);
 
     Ok(ChatResponse {
         content: content.to_owned(),
+        tool_calls,
         usage: Usage {
             prompt_tokens: tokens("/usage/prompt_tokens"),
             cached_tokens: tokens("/usage/prompt_tokens_details/cached_tokens"),
             completion_tokens: tokens("/usage/completion_tokens"),
         },
     })
+}
+
+fn parse_tool_calls(json: &Value) -> Vec<ToolCall> {
+    json.pointer("/choices/0/message/tool_calls")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(index, call)| {
+            let text = |pointer| call.pointer(pointer).and_then(Value::as_str);
+            ToolCall {
+                id: text("/id").map_or_else(|| format!("call-{index}"), str::to_owned),
+                name: text("/function/name").unwrap_or_default().to_owned(),
+                // Some servers send the arguments as an object instead of text.
+                arguments: match call.pointer("/function/arguments") {
+                    Some(Value::String(arguments)) => arguments.clone(),
+                    Some(arguments) => arguments.to_string(),
+                    None => String::new(),
+                },
+            }
+        })
+        .collect()
 }

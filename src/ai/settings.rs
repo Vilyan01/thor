@@ -1,6 +1,8 @@
 //! Typed `settings.ai` config. These types do not derive `Debug`, so the API
 //! key cannot reach the logs.
 
+use std::collections::BTreeMap;
+
 use loco_rs::{config::Config, Result};
 use serde::Deserialize;
 
@@ -59,4 +61,7 @@ pub struct OpenRouterSettings {
 #[derive(Clone, Deserialize)]
 pub struct StubSettings {
     pub reply: String,
+    /// Arguments the stub sends, by tool name.
+    #[serde(default)]
+    pub tool_calls: BTreeMap<String, serde_json::Value>,
 }

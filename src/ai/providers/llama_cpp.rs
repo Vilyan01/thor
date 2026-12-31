@@ -1,7 +1,7 @@
 use loco_rs::prelude::*;
 use serde_json::{json, Value};
 
-use super::{http_client, post_chat};
+use super::{http_client, post_chat, tools_json, with_tool_fields};
 use crate::ai::{settings::LlamaCppSettings, ChatProvider, ChatRequest, ChatResponse};
 
 const NAME: &str = "llama_cpp";
@@ -31,22 +31,22 @@ pub fn build_body(settings: &LlamaCppSettings, request: &ChatRequest) -> Value {
         .messages
         .iter()
         .map(|message| {
-            let parts: Vec<&str> = message
-                .parts
-                .iter()
-                .map(|part| part.text.as_str())
-                .collect();
-            json!({ "role": message.role.as_str(), "content": parts.join("\n\n") })
+            let json = json!({ "role": message.role.as_str(), "content": message.text() });
+            with_tool_fields(json, message)
         })
         .collect();
 
-    json!({
+    let mut body = json!({
         "model": settings.model,
         "max_tokens": settings.max_tokens,
         "stream": false,
         "cache_prompt": true,
         "messages": messages,
-    })
+    });
+    if !request.tools.is_empty() {
+        body["tools"] = tools_json(&request.tools);
+    }
+    body
 }
 
 #[async_trait]
