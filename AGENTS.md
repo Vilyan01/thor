@@ -4,7 +4,7 @@
 
 Thor is a single-user fitness app, planned around two cooperating AI agents: a personal trainer and a nutritionist. They share memory in Postgres, and the app is used mostly from an iPad. Read `PRODUCT.md` before designing a feature.
 
-**Current state:** only the [Loco](https://loco.rs) 1.4 SaaS starter exists: users, JWT auth, auth emails, and a Tera home page. There is no workout, nutrition, agent, or vacation code, and no frontend. `README.md` is starter boilerplate.
+**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails, a Tera home page) plus the agent foundation: an AI gateway, both agents, their shared memory, and the `agent:ask` task. There is no workout, nutrition plan, or vacation code, no agent endpoint, and no frontend. `README.md` is starter boilerplate.
 
 ## Architecture & Data Flow
 
@@ -53,6 +53,7 @@ cargo loco start --server-and-worker  # also processes queued jobs
 cargo loco routes                     # confirm an endpoint is wired
 cargo loco doctor                     # check config and DB connectivity
 cargo loco task user:create email:a@example.com name:"A B" password:"secret"
+cargo loco task agent:ask agent:trainer prompt:"How should I start?"
 cargo loco generate <model|scaffold|controller|worker|mailer|task|migration> <name> ...
 cargo loco db migrate && cargo loco db entities   # after every schema change, in this order
 ```
