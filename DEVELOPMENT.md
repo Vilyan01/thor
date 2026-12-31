@@ -5,7 +5,7 @@
 Requires stable Rust and Docker.
 
 ```sh
-docker compose up -d --wait           # Postgres and Mailpit
+docker compose up -d --wait           # Postgres, Mailpit and llama.cpp; the first run downloads a 7.2 GB model
 cargo loco start --server-and-worker  # http://localhost:5150
 ```
 

@@ -44,7 +44,8 @@ Read these parts of the skill before writing Loco code:
 ## Development Commands
 
 ```sh
-docker compose up -d --wait           # Postgres and Mailpit
+docker compose up -d --wait           # all services; the first run downloads a 7.2 GB model
+docker compose up -d --wait postgres mailpit  # without the local model
 cargo loco start                      # server only, http://localhost:5150
 cargo loco start --server-and-worker  # also processes queued jobs
 cargo loco routes                     # confirm an endpoint is wired
