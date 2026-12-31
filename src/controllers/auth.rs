@@ -1,9 +1,6 @@
 use crate::{
     mailers::auth::AuthMailer,
-    models::{
-        _entities::users,
-        users::{LoginParams, RegisterParams},
-    },
+    models::{_entities::users, users::LoginParams},
     views::auth::{CurrentResponse, LoginResponse},
 };
 use loco_rs::prelude::*;
@@ -38,37 +35,6 @@ pub struct MagicLinkParams {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct ResendVerificationParams {
     pub email: String,
-}
-
-/// Register function creates a new user with the given parameters and sends a
-/// welcome email to the user
-#[debug_handler]
-async fn register(
-    State(ctx): State<AppContext>,
-    Json(params): Json<RegisterParams>,
-) -> Result<Response> {
-    let res = users::Model::create_with_password(&ctx.db, &params).await;
-
-    let user = match res {
-        Ok(user) => user,
-        Err(err) => {
-            tracing::info!(
-                message = err.to_string(),
-                user_email = &params.email,
-                "could not register user",
-            );
-            return format::json(());
-        }
-    };
-
-    let user = user
-        .into_active_model()
-        .set_email_verification_sent(&ctx.db)
-        .await?;
-
-    AuthMailer::send_welcome(&ctx, &user).await?;
-
-    format::json(())
 }
 
 /// Verify register user. if the user not verified his email, he can't login to
@@ -261,7 +227,6 @@ async fn resend_verification_email(
 pub fn routes() -> Routes {
     Routes::new()
         .prefix("/api/auth")
-        .add("/register", post(register))
         .add("/verify/{token}", get(verify))
         .add("/login", post(login))
         .add("/forgot", post(forgot))

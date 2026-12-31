@@ -33,6 +33,44 @@ async fn test_can_run_user_create() {
 
 #[tokio::test]
 #[serial]
+async fn test_refuses_second_account() {
+    let boot = boot_test::<App>().await.unwrap();
+
+    let vars_for = |email: &str| {
+        task::Vars::from_cli_args(vec![
+            ("email".to_string(), email.to_string()),
+            ("name".to_string(), "Test User".to_string()),
+            ("password".to_string(), "securepassword".to_string()),
+        ])
+    };
+    let task_name = "user:create".to_string();
+
+    run_task::<App>(
+        &boot.app_context,
+        Some(&task_name),
+        &vars_for("first@example.com"),
+    )
+    .await
+    .unwrap();
+    let err = run_task::<App>(
+        &boot.app_context,
+        Some(&task_name),
+        &vars_for("second@example.com"),
+    )
+    .await
+    .expect_err("a second account should be refused");
+
+    assert_eq!(
+        err.to_string(),
+        "Failed to create user. err: Entity already exists"
+    );
+
+    let deliveries = boot.app_context.mailer.unwrap().deliveries();
+    assert_eq!(deliveries.count, 1, "Only the first account gets a mail");
+}
+
+#[tokio::test]
+#[serial]
 async fn test_user_email_already_exists() {
     let boot = boot_test::<App>().await.unwrap();
     seed::<App>(&boot.app_context).await.unwrap();

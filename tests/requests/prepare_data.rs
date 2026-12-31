@@ -1,6 +1,6 @@
 use axum::http::{HeaderName, HeaderValue};
-use loco_rs::{app::AppContext, TestServer};
-use thor::{models::users, views::auth::LoginResponse};
+use loco_rs::{app::AppContext, boot::run_task, task, TestServer};
+use thor::{app::App, models::users, views::auth::LoginResponse};
 
 const USER_EMAIL: &str = "test@loco.com";
 const USER_PASSWORD: &str = "1234";
@@ -10,25 +10,27 @@ pub struct LoggedInUser {
     pub token: String,
 }
 
-pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedInUser {
-    let register_payload = serde_json::json!({
-        "name": "loco",
-        "email": USER_EMAIL,
-        "password": USER_PASSWORD
-    });
+/// Creates the account the way the operator does, welcome mail included.
+pub async fn create_owner(ctx: &AppContext, name: &str, email: &str, password: &str) {
+    let vars = task::Vars::from_cli_args(vec![
+        ("email".to_string(), email.to_string()),
+        ("name".to_string(), name.to_string()),
+        ("password".to_string(), password.to_string()),
+    ]);
+    run_task::<App>(ctx, Some(&"user:create".to_string()), &vars)
+        .await
+        .expect("user:create should create the account");
+}
 
-    //Creating a new user
-    request
-        .post("/api/auth/register")
-        .json(&register_payload)
-        .await;
+pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedInUser {
+    create_owner(ctx, "loco", USER_EMAIL, USER_PASSWORD).await;
     let user = users::Model::find_by_email(&ctx.db, USER_EMAIL)
         .await
         .unwrap();
 
     let verification_token = user
         .email_verification_token
-        .expect("registration should issue an email verification token");
+        .expect("user:create should issue an email verification token");
     request
         .get(&format!("/api/auth/verify/{verification_token}"))
         .await

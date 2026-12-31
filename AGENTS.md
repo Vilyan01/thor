@@ -91,7 +91,8 @@ cargo clippy --all-features -- -D warnings -W clippy::pedantic -W clippy::nurser
 
 Existing behavior to know before changing auth:
 
-- `register`, `forgot`, and `reset` return 200 even on duplicate, unknown, or invalid input, to avoid exposing which emails exist.
+- The app is single-tenant. There is no registration endpoint; `user:create` creates the account, and a second one is refused.
+- `forgot` and `reset` return 200 even on unknown or invalid input, to avoid exposing which emails exist.
 - Login does not require a verified email; the response reports `is_verified`.
 - Magic links only work for `@example.com` and `@gmail.com` addresses (`src/controllers/auth.rs`).
 - The password reset email links to `/reset#<token>`, a page that does not exist yet.

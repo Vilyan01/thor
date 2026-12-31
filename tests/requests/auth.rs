@@ -18,9 +18,7 @@ macro_rules! configure_insta {
 
 #[tokio::test]
 #[serial]
-async fn can_register() {
-    configure_insta!();
-
+async fn registration_is_closed() {
     request::<App, _, _>(|request, ctx| async move {
         let email = "test@loco.com";
         let payload = serde_json::json!({
@@ -30,36 +28,8 @@ async fn can_register() {
         });
 
         let response = request.post("/api/auth/register").json(&payload).await;
-        assert_eq!(
-            response.status_code(),
-            200,
-            "Register request should succeed"
-        );
-        let saved_user = users::Model::find_by_email(&ctx.db, email)
-            .await
-            .expect("registration should have persisted a user");
-
-        // Snapshot only the fields this test is about, never the whole
-        // `Model` — see the note in `tests/models/users.rs`. Anything the
-        // snapshot does not cover, assert directly:
-        assert!(
-            saved_user.email_verification_token.is_some(),
-            "registration should issue an email verification token"
-        );
-        assert!(
-            saved_user.email_verified_at.is_none(),
-            "a freshly registered user is not verified yet"
-        );
-        assert_debug_snapshot!((saved_user.email, saved_user.name));
-
-        let deliveries = ctx.mailer.unwrap().deliveries();
-        assert_eq!(deliveries.count, 1, "Exactly one email should be sent");
-
-        // with_settings!({
-        //     filters => cleanup_email()
-        // }, {
-        //     assert_debug_snapshot!(ctx.mailer.unwrap().deliveries());
-        // });
+        assert_eq!(response.status_code(), 404);
+        assert!(users::Model::find_by_email(&ctx.db, email).await.is_err());
     })
     .await;
 }
@@ -81,23 +51,7 @@ async fn can_login_with_verify(test_name: &str, password: &str) {
 
     request::<App, _, _>(|request, ctx| async move {
         let email = "test@loco.com";
-        let register_payload = serde_json::json!({
-            "name": "loco",
-            "email": email,
-            "password": "12341234"
-        });
-
-        //Creating a new user
-        let register_response = request
-            .post("/api/auth/register")
-            .json(&register_payload)
-            .await;
-
-        assert_eq!(
-            register_response.status_code(),
-            200,
-            "Register request should succeed"
-        );
+        prepare_data::create_owner(&ctx, "loco", email, "12341234").await;
 
         let user = users::Model::find_by_email(&ctx.db, email).await.unwrap();
         let email_verification_token = user
@@ -162,26 +116,10 @@ async fn login_with_un_existing_email() {
 async fn can_login_without_verify() {
     configure_insta!();
 
-    request::<App, _, _>(|request, _ctx| async move {
+    request::<App, _, _>(|request, ctx| async move {
         let email = "test@loco.com";
         let password = "12341234";
-        let register_payload = serde_json::json!({
-            "name": "loco",
-            "email": email,
-            "password": password
-        });
-
-        //Creating a new user
-        let register_response = request
-            .post("/api/auth/register")
-            .json(&register_payload)
-            .await;
-
-        assert_eq!(
-            register_response.status_code(),
-            200,
-            "Register request should succeed"
-        );
+        prepare_data::create_owner(&ctx, "loco", email, password).await;
 
         //verify user request
         let login_response = request
@@ -426,18 +364,7 @@ async fn can_resend_verification_email() {
 
     request::<App, _, _>(|request, ctx| async move {
         let email = "test@loco.com";
-        let payload = serde_json::json!({
-            "name": "loco",
-            "email": email,
-            "password": "12341234"
-        });
-
-        let response = request.post("/api/auth/register").json(&payload).await;
-        assert_eq!(
-            response.status_code(),
-            200,
-            "Register request should succeed"
-        );
+        prepare_data::create_owner(&ctx, "loco", email, "12341234").await;
 
         let resend_payload = serde_json::json!({ "email": email });
 
@@ -480,13 +407,7 @@ async fn cannot_resend_email_if_already_verified() {
 
     request::<App, _, _>(|request, ctx| async move {
         let email = "verified@loco.com";
-        let payload = serde_json::json!({
-            "name": "verified",
-            "email": email,
-            "password": "12341234"
-        });
-
-        request.post("/api/auth/register").json(&payload).await;
+        prepare_data::create_owner(&ctx, "verified", email, "12341234").await;
 
         // Verify user
         let user = users::Model::find_by_email(&ctx.db, email).await.unwrap();

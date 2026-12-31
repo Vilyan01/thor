@@ -31,7 +31,7 @@ impl Task for UserCreate {
             name: name.to_owned(),
         };
 
-        // Create user with password using the same logic as register controller
+        // Refuses when an account already exists: the app is single-tenant
         let res = users::Model::create_with_password(&app_context.db, &register_params).await;
 
         let user = match res {
@@ -54,7 +54,7 @@ impl Task for UserCreate {
             }
         };
 
-        // Set email verification sent (same as register controller)
+        // Set email verification sent
         let user = user
             .into_active_model()
             .set_email_verification_sent(&app_context.db)
@@ -68,7 +68,7 @@ impl Task for UserCreate {
                 Error::string("Failed to set email verification")
             })?;
 
-        // Send welcome email (same as register controller)
+        // Send welcome email
         AuthMailer::send_welcome(app_context, &user)
             .await
             .map_err(|err| {

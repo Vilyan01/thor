@@ -224,28 +224,20 @@ impl Model {
         hash::verify_password(password, &self.password)
     }
 
-    /// Asynchronously creates a user with a password and saves it to the
+    /// Asynchronously creates the account with a password and saves it to the
     /// database.
     ///
     /// # Errors
     ///
-    /// When could not save the user into the DB
+    /// When an account already exists, or could not save the user into the DB
     pub async fn create_with_password(
         db: &DatabaseConnection,
         params: &RegisterParams,
     ) -> ModelResult<Self> {
         let txn = db.begin().await?;
 
-        if users::Entity::find()
-            .filter(
-                model::query::condition()
-                    .eq(users::Column::Email, &params.email)
-                    .build(),
-            )
-            .one(&txn)
-            .await?
-            .is_some()
-        {
+        // Single-tenant: the first account is the only account.
+        if users::Entity::find().one(&txn).await?.is_some() {
             return Err(ModelError::EntityAlreadyExists {});
         }
 
