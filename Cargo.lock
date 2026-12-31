@@ -859,7 +859,12 @@ version = "0.18.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
 dependencies = [
+ "base64 0.22.1",
+ "hmac 0.12.1",
  "percent-encoding",
+ "rand 0.8.8",
+ "sha2 0.10.9",
+ "subtle",
  "time",
  "version_check",
 ]
@@ -2276,6 +2281,7 @@ dependencies = [
  "chrono",
  "clap",
  "colored 3.1.1",
+ "cookie",
  "cruet",
  "dashmap",
  "duct",

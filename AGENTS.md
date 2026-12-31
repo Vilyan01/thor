@@ -4,7 +4,7 @@
 
 Thor is a single-user fitness app, planned around two cooperating AI agents: a personal trainer and a nutritionist. They share memory in Postgres, and the app is used mostly from an iPad. Read `PRODUCT.md` before designing a feature.
 
-**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails, a Tera home page) plus the agent foundation: an AI gateway, both agents, their shared memory, and the `agent:ask` task. There is no workout, nutrition plan, or vacation code, no agent endpoint, and no frontend. `README.md` is starter boilerplate.
+**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails) plus a cookie-session login page, a placeholder signed-in home page, and the agent foundation: an AI gateway, both agents, their shared memory, and the `agent:ask` task. There is no workout, nutrition plan, or vacation code, and no agent endpoint. Read `design-system/thor/MASTER.md` before building a page. `README.md` is starter boilerplate.
 
 ## Architecture & Data Flow
 
@@ -17,7 +17,7 @@ request → middleware (config/*.yaml) → controller → model method → SeaOR
 ```
 
 - `src/bin/main.rs` runs the CLI with `App` and `Migrator`. `src/app.rs` implements `Hooks`, which wires routes, workers, tasks, initializers, truncate, and seed.
-- `src/controllers/auth.rs` serves JSON under `/api/auth`. `src/controllers/page.rs` renders `/`.
+- `src/controllers/auth.rs` serves JSON under `/api/auth`. `src/controllers/sessions.rs` signs browsers in and out with a cookie session (`/login`, `/logout`). `src/controllers/page.rs` renders `/` for the signed-in user.
 - `src/models/users.rs` holds the domain logic on top of the generated entity in `src/models/_entities/users.rs`.
 - `src/ai/` is the AI gateway. `settings.ai.provider.kind` in config selects the provider: `stub` in development and tests, `openrouter` in production. `llama_cpp` is opt-in through `config/development.local.yaml`; see `docs/llama-cpp.md`. `src/ai/agents.rs` defines the trainer (Thor) and the nutritionist (Loki), whose notes are shared through `agent_memories`.
 - `src/ai/prompt.rs` orders the prompt from most to least stable so providers can cache the prefix. Keep dates and other per-request values in the last part, and never update or delete `agent_memories` rows.
@@ -118,7 +118,7 @@ Existing behavior to know before changing auth:
 - **Development mail** goes to SMTP on `localhost:1025`. `compose.yaml` runs Mailpit there, with an inbox at <http://localhost:8025>. To go without it, set `stub: true` under `mailer`.
 - **Queued jobs, including mail, need a worker.** Development and production use `BackgroundQueue`, so plain `cargo loco start` enqueues jobs without running them.
 - **The cache is a no-op** until a `cache:` block is added to config. Writes succeed but nothing is stored.
-- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `HOST`, `MAILER_HOST`, `MAILER_USER`, `MAILER_PASSWORD`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. Redis is not used, despite mentions in CI and a config comment.
+- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `SESSION_SECRET`, `HOST`, `MAILER_HOST`, `MAILER_USER`, `MAILER_PASSWORD`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. Redis is not used, despite mentions in CI and a config comment.
 - Put local overrides in `config/*.local.yaml`, which is gitignored.
 
 ## Testing & QA

@@ -1,0 +1,25 @@
+<form id="sign-in-form" action="/login" method="post" class="grid gap-5">
+  {% if error %}
+  <div id="sign-in-error" role="alert" class="alert-error">
+    <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <p>{{ t(key="sign-in-error", lang="en-US") }}</p>
+  </div>
+  {% endif %}
+  <div class="grid gap-2">
+    <label class="label" for="email">{{ t(key="sign-in-email", lang="en-US") }}</label>
+    <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="username" autocapitalize="none" spellcheck="false" required{% if error %} aria-invalid="true" aria-describedby="sign-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="password">{{ t(key="sign-in-password", lang="en-US") }}</label>
+    <div class="relative">
+      <input class="input pr-14" id="password" name="password" type="password" autocomplete="current-password" required{% if error %} aria-invalid="true" aria-describedby="sign-in-error" autofocus{% endif %}>
+      <button type="button" class="absolute top-1 right-1 grid size-12 cursor-pointer place-items-center rounded-control text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none" data-password-toggle="password" aria-pressed="false" aria-label="{{ t(key="sign-in-show-password", lang="en-US") }}">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary mt-2" data-turbo-submits-with="{{ t(key="sign-in-submitting", lang="en-US") }}">
+    <span>{{ t(key="sign-in-submit", lang="en-US") }}</span>
+    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+</form>
