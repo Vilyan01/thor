@@ -1,8 +1,10 @@
 use loco_rs::prelude::*;
 use serde_json::{json, Value};
 
-use super::{http_client, post_chat};
-use crate::ai::{settings::OpenRouterSettings, ChatProvider, ChatRequest, ChatResponse, Part};
+use super::{http_client, post_chat, tools_json, with_tool_fields};
+use crate::ai::{
+    settings::OpenRouterSettings, ChatProvider, ChatRequest, ChatResponse, Part, Role,
+};
 
 const NAME: &str = "openrouter";
 
@@ -32,21 +34,29 @@ pub fn build_body(settings: &OpenRouterSettings, request: &ChatRequest) -> Value
         .messages
         .iter()
         .map(|message| {
-            let blocks: Vec<Value> = message
-                .parts
-                .iter()
-                .map(|part| content_block(part, settings.cache_ttl.as_deref()))
-                .collect();
-            json!({ "role": message.role.as_str(), "content": blocks })
+            let content: Value = match message.role {
+                Role::System | Role::User => message
+                    .parts
+                    .iter()
+                    .map(|part| content_block(part, settings.cache_ttl.as_deref()))
+                    .collect(),
+                Role::Assistant | Role::Tool => message.text().into(),
+            };
+            let json = json!({ "role": message.role.as_str(), "content": content });
+            with_tool_fields(json, message)
         })
         .collect();
 
-    json!({
+    let mut body = json!({
         "model": settings.model,
         "max_tokens": settings.max_tokens,
         "stream": false,
         "messages": messages,
-    })
+    });
+    if !request.tools.is_empty() {
+        body["tools"] = tools_json(&request.tools);
+    }
+    body
 }
 
 fn content_block(part: &Part, cache_ttl: Option<&str>) -> Value {

@@ -2,7 +2,7 @@ use serde_json::json;
 use thor::ai::{
     providers::{llama_cpp, openrouter, parse_response},
     settings::{LlamaCppSettings, OpenRouterSettings},
-    ChatRequest, Message, Part, Role,
+    ChatRequest, Message, Part, ToolCall, ToolSpec,
 };
 
 fn request() -> ChatRequest {
@@ -12,15 +12,71 @@ fn request() -> ChatRequest {
     };
     ChatRequest {
         messages: vec![
-            Message {
-                role: Role::System,
-                parts: vec![part("rules", true)],
-            },
-            Message {
-                role: Role::User,
-                parts: vec![part("memory", true), part("question", false)],
-            },
+            Message::system(vec![part("rules", true)]),
+            Message::user(vec![part("memory", true), part("question", false)]),
         ],
+        tools: Vec::new(),
+    }
+}
+
+fn tool_request() -> ChatRequest {
+    let call = ToolCall {
+        id: "call-1".to_string(),
+        name: "save".to_string(),
+        arguments: r#"{"a":1}"#.to_string(),
+    };
+    let mut request = request();
+    request
+        .messages
+        .push(Message::assistant(String::new(), vec![call]));
+    request
+        .messages
+        .push(Message::tool("call-1".to_string(), "saved".to_string()));
+    request.tools.push(ToolSpec {
+        name: "save",
+        description: "Saves it.",
+        parameters: json!({ "type": "object" }),
+    });
+    request
+}
+
+/// Both providers send tools and tool messages the same way.
+fn assert_tool_fields(body: &serde_json::Value) {
+    assert_eq!(
+        body["tools"],
+        json!([{
+            "type": "function",
+            "function": {
+                "name": "save",
+                "description": "Saves it.",
+                "parameters": { "type": "object" },
+            },
+        }])
+    );
+    assert_eq!(
+        body["messages"][2],
+        json!({
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [{
+                "id": "call-1",
+                "type": "function",
+                "function": { "name": "save", "arguments": "{\"a\":1}" },
+            }],
+        })
+    );
+    assert_eq!(
+        body["messages"][3],
+        json!({ "role": "tool", "content": "saved", "tool_call_id": "call-1" })
+    );
+}
+
+fn llama_cpp_settings() -> LlamaCppSettings {
+    LlamaCppSettings {
+        base_url: "http://llama.test/v1".to_string(),
+        model: "gemma".to_string(),
+        max_tokens: 64,
+        timeout_secs: 1,
     }
 }
 
@@ -37,15 +93,8 @@ fn openrouter_settings(cache_ttl: Option<&str>) -> OpenRouterSettings {
 
 #[test]
 fn llama_cpp_joins_parts_and_enables_prompt_cache() {
-    let settings = LlamaCppSettings {
-        base_url: "http://llama.test/v1".to_string(),
-        model: "gemma".to_string(),
-        max_tokens: 64,
-        timeout_secs: 1,
-    };
-
     assert_eq!(
-        llama_cpp::build_body(&settings, &request()),
+        llama_cpp::build_body(&llama_cpp_settings(), &request()),
         json!({
             "model": "gemma",
             "max_tokens": 64,
@@ -87,6 +136,44 @@ fn openrouter_sends_configured_cache_ttl() {
     assert_eq!(
         body["messages"][0]["content"][0]["cache_control"],
         json!({ "type": "ephemeral", "ttl": "1h" })
+    );
+}
+
+#[test]
+fn both_providers_send_tools() {
+    assert_tool_fields(&llama_cpp::build_body(
+        &llama_cpp_settings(),
+        &tool_request(),
+    ));
+    assert_tool_fields(&openrouter::build_body(
+        &openrouter_settings(None),
+        &tool_request(),
+    ));
+}
+
+#[test]
+fn parse_response_reads_tool_calls_without_content() {
+    let body = json!({
+        "choices": [{ "message": { "content": null, "tool_calls": [
+            { "id": "abc", "function": { "name": "save", "arguments": "{\"a\":1}" } },
+            { "function": { "name": "list", "arguments": { "days": 7 } } },
+        ] } }],
+    });
+
+    let response = parse_response("p", 200, &body.to_string()).unwrap();
+
+    assert_eq!(response.content, "");
+    let call = |id: &str, name: &str, arguments: &str| ToolCall {
+        id: id.to_string(),
+        name: name.to_string(),
+        arguments: arguments.to_string(),
+    };
+    assert_eq!(
+        response.tool_calls,
+        [
+            call("abc", "save", r#"{"a":1}"#),
+            call("call-1", "list", r#"{"days":7}"#),
+        ]
     );
 }
 

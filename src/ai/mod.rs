@@ -4,7 +4,7 @@
 //! To add a provider: implement [`ChatProvider`] in `src/ai/providers/`, add a
 //! [`ProviderSettings`] variant, and add an arm in [`Gateway::from_settings`].
 
-use std::sync::Arc;
+use std::{ops::AddAssign, sync::Arc};
 
 use loco_rs::prelude::*;
 
@@ -12,6 +12,7 @@ pub mod agents;
 pub mod prompt;
 pub mod providers;
 pub mod settings;
+pub mod tools;
 
 use providers::{llama_cpp::LlamaCpp, openrouter::OpenRouter, stub::Stub};
 use settings::{AiSettings, ProviderSettings};
@@ -20,6 +21,9 @@ use settings::{AiSettings, ProviderSettings};
 pub enum Role {
     System,
     User,
+    Assistant,
+    /// The result of a [`ToolCall`].
+    Tool,
 }
 
 impl Role {
@@ -28,6 +32,8 @@ impl Role {
         match self {
             Self::System => "system",
             Self::User => "user",
+            Self::Assistant => "assistant",
+            Self::Tool => "tool",
         }
     }
 }
@@ -39,15 +45,96 @@ pub struct Part {
     pub cacheable: bool,
 }
 
+impl Part {
+    #[must_use]
+    pub const fn volatile(text: String) -> Self {
+        Self {
+            text,
+            cacheable: false,
+        }
+    }
+}
+
+/// A tool the model may call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolSpec {
+    pub name: &'static str,
+    pub description: &'static str,
+    /// JSON Schema of the arguments.
+    pub parameters: serde_json::Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolCall {
+    pub id: String,
+    pub name: String,
+    /// JSON text as the model wrote it, not validated.
+    pub arguments: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
     pub role: Role,
     pub parts: Vec<Part>,
+    /// Tools an assistant message asks for.
+    pub tool_calls: Vec<ToolCall>,
+    /// The call a tool message answers.
+    pub tool_call_id: Option<String>,
+}
+
+impl Message {
+    #[must_use]
+    pub const fn system(parts: Vec<Part>) -> Self {
+        Self::new(Role::System, parts)
+    }
+
+    #[must_use]
+    pub const fn user(parts: Vec<Part>) -> Self {
+        Self::new(Role::User, parts)
+    }
+
+    #[must_use]
+    pub fn assistant(content: String, tool_calls: Vec<ToolCall>) -> Self {
+        let parts = if content.is_empty() {
+            Vec::new()
+        } else {
+            vec![Part::volatile(content)]
+        };
+        Self {
+            tool_calls,
+            ..Self::new(Role::Assistant, parts)
+        }
+    }
+
+    #[must_use]
+    pub fn tool(call_id: String, content: String) -> Self {
+        Self {
+            tool_call_id: Some(call_id),
+            ..Self::new(Role::Tool, vec![Part::volatile(content)])
+        }
+    }
+
+    const fn new(role: Role, parts: Vec<Part>) -> Self {
+        Self {
+            role,
+            parts,
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+        }
+    }
+
+    /// The parts as one string, for providers without content blocks.
+    #[must_use]
+    pub fn text(&self) -> String {
+        let parts: Vec<&str> = self.parts.iter().map(|part| part.text.as_str()).collect();
+        parts.join("\n\n")
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatRequest {
     pub messages: Vec<Message>,
+    pub tools: Vec<ToolSpec>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -57,9 +144,18 @@ pub struct Usage {
     pub completion_tokens: u64,
 }
 
+impl AddAssign for Usage {
+    fn add_assign(&mut self, other: Self) {
+        self.prompt_tokens += other.prompt_tokens;
+        self.cached_tokens += other.cached_tokens;
+        self.completion_tokens += other.completion_tokens;
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatResponse {
     pub content: String,
+    pub tool_calls: Vec<ToolCall>,
     pub usage: Usage,
 }
 
@@ -77,6 +173,11 @@ pub struct Gateway {
 }
 
 impl Gateway {
+    #[must_use]
+    pub fn new(provider: Arc<dyn ChatProvider>) -> Self {
+        Self { provider }
+    }
+
     /// Builds the provider named in the settings.
     ///
     /// # Errors
@@ -86,9 +187,12 @@ impl Gateway {
         let provider: Arc<dyn ChatProvider> = match &settings.provider {
             ProviderSettings::LlamaCpp(settings) => Arc::new(LlamaCpp::new(settings.clone())?),
             ProviderSettings::OpenRouter(settings) => Arc::new(OpenRouter::new(settings.clone())?),
-            ProviderSettings::Stub(settings) => Arc::new(Stub::new(settings.reply.clone())),
+            ProviderSettings::Stub(settings) => Arc::new(Stub::new(
+                settings.reply.clone(),
+                settings.tool_calls.clone(),
+            )),
         };
-        Ok(Self { provider })
+        Ok(Self::new(provider))
     }
 
     /// Returns the gateway registered at boot.

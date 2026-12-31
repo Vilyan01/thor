@@ -114,7 +114,20 @@ auth:
 
 # Application settings
 settings:
+  # IANA zone that decides which date "today" is.
+  time_zone: America/Los_Angeles
   ai:
     provider:
       kind: stub
       reply: "Stub reply.\nREMEMBER: stub note one\nREMEMBER: stub note two"
+      # Arguments the stub sends when the request offers the tool.
+      tool_calls:
+        save_workout_plan:
+          title: "Stub full-body starter"
+          summary: "A fixed session from the stub provider."
+          estimated_minutes: 25
+          exercises:
+            - { name: "Goblet squat", equipment: dumbbells, sets: 3, unit: reps, target: 10, load: "20 lb", rest_seconds: 60, notes: "Keep your chest up." }
+            - { name: "Easy row", equipment: rowing_machine, sets: 1, unit: minutes, target: 10, load: null, rest_seconds: 0, notes: null }
+        save_workout_review:
+          feedback: "Stub review: solid work. Same plan next time."

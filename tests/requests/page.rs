@@ -43,6 +43,17 @@ async fn shows_home_when_signed_in() {
             "expected the rendered view, got: {}",
             res.text()
         );
+        for expected in [
+            "Generate workout",
+            r#"<turbo-stream-source src="/workouts/stream">"#,
+        ] {
+            assert!(res.text().contains(expected), "no {expected}");
+        }
+
+        request.post("/workouts").await;
+        let body = request.get("/").await.text();
+        assert!(body.contains("Finish workout"), "got: {body}");
+        assert!(!body.contains("Generate workout"), "got: {body}");
     })
     .await;
 }

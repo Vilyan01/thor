@@ -4,7 +4,7 @@ use loco_rs::{
     bgworker::{BackgroundWorker, Queue},
     boot::{create_app, BootResult, StartMode},
     config::Config,
-    controller::AppRoutes,
+    controller::{turbo::Broadcaster, AppRoutes},
     db::{self, truncate_table},
     environment::Environment,
     task::Tasks,
@@ -16,10 +16,12 @@ use std::path::Path;
 #[allow(unused_imports)]
 use crate::{
     ai::{settings::AiSettings, Gateway},
-    controllers, initializers,
-    models::_entities::{agent_memories, users},
+    controllers,
+    data::settings::Settings,
+    initializers,
+    models::_entities::{agent_memories, users, workouts},
     tasks,
-    workers::downloader::DownloadWorker,
+    workers::{downloader::DownloadWorker, workout_coach},
 };
 
 pub struct App;
@@ -50,6 +52,9 @@ impl Hooks for App {
     async fn after_context(ctx: AppContext) -> Result<AppContext> {
         let settings = AiSettings::from_config(&ctx.config)?;
         ctx.shared_store.insert(Gateway::from_settings(&settings)?);
+        ctx.shared_store.insert(Broadcaster::default());
+        // An unknown time zone should fail at boot, not on the first page view.
+        Settings::from_config(&ctx.config)?.today()?;
         Ok(ctx)
     }
 
@@ -61,11 +66,13 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes() // controller routes below
+            .add_route(controllers::workouts::routes())
             .add_route(controllers::sessions::routes())
             .add_route(controllers::auth::routes())
             .add_route(controllers::page::routes())
     }
     async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
+        queue.register(workout_coach::Worker::build(ctx)).await?;
         queue.register(DownloadWorker::build(ctx)).await?;
         Ok(())
     }
@@ -79,6 +86,7 @@ impl Hooks for App {
     }
     async fn truncate(ctx: &AppContext) -> Result<()> {
         truncate_table(&ctx.db, agent_memories::Entity).await?;
+        truncate_table(&ctx.db, workouts::Entity).await?;
         truncate_table(&ctx.db, users::Entity).await?;
         Ok(())
     }

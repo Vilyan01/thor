@@ -22,7 +22,7 @@ impl Initializer for ViewEngineInitializer {
         "view-engine".to_string()
     }
 
-    async fn after_routes(&self, router: AxumRouter, _ctx: &AppContext) -> Result<AxumRouter> {
+    async fn after_routes(&self, router: AxumRouter, ctx: &AppContext) -> Result<AxumRouter> {
         let tera_engine = if std::path::Path::new(I18N_DIR).exists() {
             let arc = std::sync::Arc::new(
                 ArcLoader::builder(&I18N_DIR, unic_langid::langid!("en-US"))
@@ -41,6 +41,8 @@ impl Initializer for ViewEngineInitializer {
             engines::TeraView::build()?
         };
 
+        // Workers render partials for broadcasts with the same engine.
+        ctx.shared_store.insert(tera_engine.clone());
         Ok(router.layer(Extension(ViewEngine::from(tera_engine))))
     }
 }
