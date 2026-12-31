@@ -1,0 +1,36 @@
+# Local development services. Credentials, ports, and database names match the
+# defaults in config/development.yaml and config/test.yaml.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: loco
+      POSTGRES_PASSWORD: loco
+      POSTGRES_DB: thor_development
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    configs:
+      # Runs only when the data volume is first created.
+      - source: create_test_db
+        target: /docker-entrypoint-initdb.d/create_test_db.sql
+    healthcheck:
+      # Over TCP: the temporary server used during init listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "loco", "-d", "thor_development"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web inbox
+
+configs:
+  create_test_db:
+    content: CREATE DATABASE thor_test;
+
+volumes:
+  postgres_data:

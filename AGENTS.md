@@ -44,6 +44,7 @@ Read these parts of the skill before writing Loco code:
 ## Development Commands
 
 ```sh
+docker compose up -d --wait           # Postgres and Mailpit
 cargo loco start                      # server only, http://localhost:5150
 cargo loco start --server-and-worker  # also processes queued jobs
 cargo loco routes                     # confirm an endpoint is wired
@@ -108,8 +109,8 @@ Existing behavior to know before changing auth:
 - Stable Rust and Cargo; no toolchain is pinned. There is no Node project, so do not add npm or Bun tooling unless a frontend is requested.
 - Rustfmt uses `max_width = 100`.
 - `Cargo.lock` is committed. Include its changes when dependencies change.
-- **Postgres is required** for both data and the queue. The default is `loco:loco@localhost:5432`, with databases `thor_development` and `thor_test`. The repo has no compose file.
-- **Development mail** goes to SMTP on `localhost:1025`. Run a catcher such as Mailpit, or set `stub: true` under `mailer`.
+- **Postgres is required** for both data and the queue. The default is `loco:loco@localhost:5432`, with databases `thor_development` and `thor_test`. `compose.yaml` provides both; `docker compose down -v` deletes their data.
+- **Development mail** goes to SMTP on `localhost:1025`. `compose.yaml` runs Mailpit there, with an inbox at <http://localhost:8025>. To go without it, set `stub: true` under `mailer`.
 - **Queued jobs, including mail, need a worker.** Development and production use `BackgroundQueue`, so plain `cargo loco start` enqueues jobs without running them.
 - **The cache is a no-op** until a `cache:` block is added to config. Writes succeed but nothing is stored.
 - Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `HOST`, `MAILER_HOST`, `MAILER_USER`, and `MAILER_PASSWORD`. Redis is not used, despite mentions in CI and a config comment.
