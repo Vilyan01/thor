@@ -5,11 +5,13 @@
 Requires stable Rust and Docker.
 
 ```sh
-docker compose up -d --wait           # Postgres, Mailpit and llama.cpp; the first run downloads a 7.2 GB model
+docker compose up -d --wait           # Postgres and Mailpit
 cargo loco start --server-and-worker  # http://localhost:5150
 ```
 
 Mail sent in development appears at <http://localhost:8025>.
+
+The agents return a fixed stub reply by default. To get real replies, run a model on another computer: see [docs/llama-cpp.md](docs/llama-cpp.md).
 
 Architecture, code conventions, and testing are covered in [AGENTS.md](AGENTS.md).
 

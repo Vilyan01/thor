@@ -134,10 +134,9 @@ auth:
 settings:
   ai:
     # `kind` selects the provider: llama_cpp, openrouter or stub.
+    # The stub returns a fixed reply without a model. To use a real one, override
+    # this block in config/development.local.yaml; see docs/llama-cpp.md.
     provider:
-      kind: llama_cpp
-      base_url: '<%= get_env(name="LLAMA_BASE_URL", default="http://localhost:8090/v1") %>'
-      model: gemma-4-12B-it
-      max_tokens: 2048
-      # Generation on a CPU is slow.
-      timeout_secs: 1800
+      kind: stub
+      # No `REMEMBER:` lines here: they would be saved to `agent_memories`.
+      reply: "This is a stub reply. See docs/llama-cpp.md to connect a model."

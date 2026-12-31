@@ -19,7 +19,7 @@ request → middleware (config/*.yaml) → controller → model method → SeaOR
 - `src/bin/main.rs` runs the CLI with `App` and `Migrator`. `src/app.rs` implements `Hooks`, which wires routes, workers, tasks, initializers, truncate, and seed.
 - `src/controllers/auth.rs` serves JSON under `/api/auth`. `src/controllers/page.rs` renders `/`.
 - `src/models/users.rs` holds the domain logic on top of the generated entity in `src/models/_entities/users.rs`.
-- `src/ai/` is the AI gateway. `settings.ai.provider.kind` in config selects the provider: `llama_cpp` in development, `openrouter` in production, `stub` in tests. `src/ai/agents.rs` defines the trainer (Thor) and the nutritionist (Loki), whose notes are shared through `agent_memories`.
+- `src/ai/` is the AI gateway. `settings.ai.provider.kind` in config selects the provider: `stub` in development and tests, `openrouter` in production. `llama_cpp` is opt-in through `config/development.local.yaml`; see `docs/llama-cpp.md`. `src/ai/agents.rs` defines the trainer (Thor) and the nutritionist (Loki), whose notes are shared through `agent_memories`.
 - `src/ai/prompt.rs` orders the prompt from most to least stable so providers can cache the prefix. Keep dates and other per-request values in the last part, and never update or delete `agent_memories` rows.
 - `src/initializers/view_engine.rs` sets up Tera and the Fluent `t()` function. Keep `assets/shared.ftl` outside `assets/i18n/`, or bundle building fails.
 
@@ -46,8 +46,7 @@ Read these parts of the skill before writing Loco code:
 ## Development Commands
 
 ```sh
-docker compose up -d --wait           # all services; the first run downloads a 7.2 GB model
-docker compose up -d --wait postgres mailpit  # without the local model
+docker compose up -d --wait           # Postgres and Mailpit
 cargo loco start                      # server only, http://localhost:5150
 cargo loco start --server-and-worker  # also processes queued jobs
 cargo loco routes                     # confirm an endpoint is wired
