@@ -1,0 +1,66 @@
+@import "tailwindcss" source(none);
+@source "../views";
+
+@theme {
+  --color-*: initial;
+  --color-background: #1F2937;
+  --color-surface: #161E2B;
+  --color-card: #313742;
+  --color-muted: #37414F;
+  --color-foreground: #F8FAFC;
+  --color-muted-foreground: #CBD5E1;
+  --color-primary: #F97316;
+  --color-primary-hover: #FB923C;
+  --color-on-primary: #0F172A;
+  --color-accent: #22C55E;
+  --color-on-accent: #0F172A;
+  --color-border: #374151;
+  --color-input: #18212F;
+  --color-input-border: #7C8798;
+  --color-destructive: #EF4444;
+  --color-on-destructive: #000000;
+  --color-destructive-foreground: #F87171;
+  --color-ring: #F97316;
+
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --default-font-family: var(--font-body);
+
+  --radius-control: 0.625rem;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer components {
+  .display {
+    @apply font-display font-bold uppercase leading-[0.92] tracking-tight;
+  }
+  .heading {
+    @apply font-display font-bold uppercase leading-none tracking-wide;
+  }
+  .label {
+    @apply text-sm font-semibold text-muted-foreground;
+  }
+  .input {
+    @apply h-14 w-full rounded-control border-[1.5px] border-input-border bg-input px-4 text-lg text-foreground outline-none transition-colors duration-200 focus:border-primary focus:ring-4 focus:ring-ring/30 aria-invalid:border-destructive-foreground motion-reduce:transition-none;
+  }
+  .btn {
+    @apply inline-flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-control px-6 font-display text-xl font-bold uppercase tracking-wider transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+  }
+  .btn-primary {
+    @apply bg-primary text-on-primary hover:bg-primary-hover;
+  }
+  .btn-ghost {
+    @apply border-[1.5px] border-input-border text-foreground hover:bg-muted;
+  }
+  .alert-error {
+    @apply flex items-start gap-3 rounded-control border-[1.5px] border-destructive-foreground bg-input px-4 py-3 text-destructive-foreground;
+  }
+}

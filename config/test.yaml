@@ -108,6 +108,9 @@ auth:
     secret: BBaHAyOxwQUPGIpvosK4
     # Token expiration time in seconds
     expiration: 604800 # 7 days
+  session:
+    # Where `CurrentUser` sends a signed-out browser.
+    sign_in_path: /login
 
 # Application settings
 settings:

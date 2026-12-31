@@ -1,0 +1,31 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ t(key="sign-in-title", lang="en-US") }} · Thor &amp; Loki{% endblock title %}
+{% block content %}
+<main class="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
+  <section class="relative flex flex-col gap-10 overflow-hidden bg-surface px-6 py-8 sm:px-10 lg:justify-between lg:px-14 lg:py-12">
+    <div class="flex items-center gap-3">
+      <img src="/static/images/logo-mark.svg" alt="" width="44" height="44">
+      <span class="heading text-2xl">Thor &amp; Loki</span>
+    </div>
+    <img src="/static/images/login-hero.svg" alt="" width="480" height="310" class="pointer-events-none absolute -right-2 bottom-24 hidden w-[30rem] lg:block">
+    <p class="display relative text-6xl lg:text-[6.5rem]">
+      {{ t(key="sign-in-hero-1", lang="en-US") }}<br>
+      <span class="text-primary">{{ t(key="sign-in-hero-2", lang="en-US") }}</span><br>
+      {{ t(key="sign-in-hero-3", lang="en-US") }}
+    </p>
+    <p class="relative hidden text-sm text-muted-foreground lg:block">{{ t(key="sign-in-tagline", lang="en-US") }}</p>
+  </section>
+  <section class="flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-16">
+    <div class="mx-auto grid w-full max-w-md gap-9">
+      <div>
+        <p class="inline-flex items-center gap-2 text-sm font-semibold text-accent">
+          <span class="size-2 rounded-full bg-accent"></span>{{ t(key="sign-in-status", lang="en-US") }}
+        </p>
+        <h1 class="heading mt-3 text-5xl">{{ t(key="sign-in-title", lang="en-US") }}</h1>
+        <p class="mt-2 text-muted-foreground">{{ t(key="sign-in-subtitle", lang="en-US") }}</p>
+      </div>
+      {% include "sessions/_form.html" %}
+    </div>
+  </section>
+</main>
+{% endblock content %}

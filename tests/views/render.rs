@@ -1,7 +1,7 @@
 use fluent_templates::{ArcLoader, FluentLoader};
 use loco_rs::controller::views::{engines, ViewRenderer};
 
-/// Renders the shipped Tera view through the same view engine the app builds at
+/// Renders the sign-in page through the same view engine the app builds at
 /// boot, including the i18n `t()` function the template calls.
 ///
 /// This covers the whole server-side rendering path end to end: registering a
@@ -9,7 +9,7 @@ use loco_rs::controller::views::{engines, ViewRenderer};
 /// template engine validates function references when templates are loaded, so
 /// a registration-ordering mistake fails here rather than at runtime.
 #[test]
-fn renders_home_view_with_i18n() {
+fn renders_sign_in_view_with_i18n() {
     let loader = std::sync::Arc::new(
         ArcLoader::builder("assets/i18n", unic_langid::langid!("en-US"))
             .shared_resources(Some(&["assets/shared.ftl".into()]))
@@ -25,11 +25,14 @@ fn renders_home_view_with_i18n() {
     .expect("view engine should build");
 
     let rendered = view
-        .render("home/hello.html", serde_json::json!({}))
-        .expect("home view should render");
+        .render(
+            "sessions/new.html",
+            serde_json::json!({ "email": "", "error": false }),
+        )
+        .expect("sign-in view should render");
 
     assert!(
-        rendered.contains("Hello World"),
+        rendered.contains("Pick up where you left off."),
         "expected the i18n key to resolve, got: {rendered}"
     );
 }

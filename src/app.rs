@@ -44,7 +44,7 @@ impl Hooks for App {
         environment: &Environment,
         config: Config,
     ) -> Result<BootResult> {
-        create_app::<Self, Migrator>(mode, environment, config).await
+        Box::pin(create_app::<Self, Migrator>(mode, environment, config)).await
     }
 
     async fn after_context(ctx: AppContext) -> Result<AppContext> {
@@ -61,6 +61,7 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes() // controller routes below
+            .add_route(controllers::sessions::routes())
             .add_route(controllers::auth::routes())
             .add_route(controllers::page::routes())
     }

@@ -131,6 +131,10 @@ auth:
     secret: <%= get_env(name="JWT_SECRET") %>
     # Token expiration time in seconds
     expiration: 604800 # 7 days
+  session:
+    # Keys the session cookie. Required: `openssl rand -base64 64`.
+    secret: <%= get_env(name="SESSION_SECRET") %>
+    sign_in_path: /login
 
 # Application settings
 settings:
