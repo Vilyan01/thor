@@ -1,3 +1,4 @@
+mod ai;
 mod models;
 mod requests;
 mod tasks;

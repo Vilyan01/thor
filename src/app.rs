@@ -15,6 +15,7 @@ use std::path::Path;
 
 #[allow(unused_imports)]
 use crate::{
+    ai::{settings::AiSettings, Gateway},
     controllers, initializers,
     models::_entities::{agent_memories, users},
     tasks,
@@ -44,6 +45,12 @@ impl Hooks for App {
         config: Config,
     ) -> Result<BootResult> {
         create_app::<Self, Migrator>(mode, environment, config).await
+    }
+
+    async fn after_context(ctx: AppContext) -> Result<AppContext> {
+        let settings = AiSettings::from_config(&ctx.config)?;
+        ctx.shared_store.insert(Gateway::from_settings(&settings)?);
+        Ok(ctx)
     }
 
     async fn initializers(_ctx: &AppContext) -> Result<Vec<Box<dyn Initializer>>> {

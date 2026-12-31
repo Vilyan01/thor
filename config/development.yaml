@@ -129,3 +129,15 @@ auth:
     # `from:` is one of Bearer, Cookie, Query. Cookie and Query also take a
     # `name:`. A YAML list of these tries each in order and uses the first
     # that yields a token. See https://loco.rs/docs/how-to/jwt-locations
+
+# Application settings
+settings:
+  ai:
+    # `kind` selects the provider: llama_cpp, openrouter or stub.
+    provider:
+      kind: llama_cpp
+      base_url: '<%= get_env(name="LLAMA_BASE_URL", default="http://localhost:8090/v1") %>'
+      model: gemma-4-12B-it
+      max_tokens: 2048
+      # Generation on a CPU is slow.
+      timeout_secs: 1800

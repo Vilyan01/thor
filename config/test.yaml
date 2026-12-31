@@ -108,3 +108,10 @@ auth:
     secret: BBaHAyOxwQUPGIpvosK4
     # Token expiration time in seconds
     expiration: 604800 # 7 days
+
+# Application settings
+settings:
+  ai:
+    provider:
+      kind: stub
+      reply: "Stub reply.\nREMEMBER: stub note one\nREMEMBER: stub note two"

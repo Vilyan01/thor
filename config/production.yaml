@@ -7,7 +7,8 @@
 # secret or a localhost database is worse than one that refuses to boot.
 #
 # The variables this file requires:
-#   DATABASE_URL, JWT_SECRET, HOST, and the MAILER_* / REDIS_URL set below,
+#   DATABASE_URL, JWT_SECRET, HOST, OPENROUTER_API_KEY, OPENROUTER_MODEL, and the
+#   MAILER_* / REDIS_URL set below,
 #   depending on which features you generated.
 
 # Application logging configuration
@@ -130,3 +131,15 @@ auth:
     secret: <%= get_env(name="JWT_SECRET") %>
     # Token expiration time in seconds
     expiration: 604800 # 7 days
+
+# Application settings
+settings:
+  ai:
+    # `kind` selects the provider: llama_cpp, openrouter or stub.
+    provider:
+      kind: openrouter
+      base_url: https://openrouter.ai/api/v1
+      api_key: '<%= get_env(name="OPENROUTER_API_KEY") %>'
+      model: '<%= get_env(name="OPENROUTER_MODEL") %>'
+      max_tokens: 4096
+      timeout_secs: 300
