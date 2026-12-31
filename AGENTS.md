@@ -1,39 +1,59 @@
-# Agent guide for this Loco app
+# Repository Guidelines
 
-This is a [Loco](https://loco.rs) app — **Rails for Rust**. When you are unsure
-how something should work here, the answer is almost always "the way Rails does
-it." Where Loco diverges, it is because Rust forced it.
+## Project Overview
 
-## Read this first
+Thor is a single-user fitness app, planned around two cooperating AI agents: a personal trainer and a nutritionist. They share memory in Postgres, and the app is used mostly from an iPad. Read `PRODUCT.md` before designing a feature.
 
-A complete Loco skill ships with this app at **`.claude/skills/loco/`**, matched
-to the exact `loco-rs` version in `Cargo.toml`:
+**Current state:** only the [Loco](https://loco.rs) 1.4 SaaS starter exists: users, JWT auth, auth emails, and a Tera home page. There is no workout, nutrition, agent, or vacation code, and no frontend. `README.md` is starter boilerplate.
 
-| File | What it gives you |
+## Architecture & Data Flow
+
+Loco is "Rails for Rust". When unsure how something should work, do it the Rails way.
+
+```
+request → middleware (config/*.yaml) → controller → model method → SeaORM → Postgres
+                                          ├→ mailer / worker → Postgres-backed queue
+                                          └→ response struct (src/views, src/dtos) or Tera view
+```
+
+- `src/bin/main.rs` runs the CLI with `App` and `Migrator`. `src/app.rs` implements `Hooks`, which wires routes, workers, tasks, initializers, truncate, and seed.
+- `src/controllers/auth.rs` serves JSON under `/api/auth`. `src/controllers/page.rs` renders `/`.
+- `src/models/users.rs` holds the domain logic on top of the generated entity in `src/models/_entities/users.rs`.
+- `src/initializers/view_engine.rs` sets up Tera and the Fluent `t()` function. Keep `assets/shared.ftl` outside `assets/i18n/`, or bundle building fails.
+
+## Key Directories
+
+| Path | Notes |
 |---|---|
-| `.claude/skills/loco/SKILL.md` | start here — the router, `AppContext`, project layout, CLI |
-| `.claude/skills/loco/doctrine.md` | what good Loco code looks like; read before writing any |
-| `.claude/skills/loco/api-index.md` | every public `loco_rs` symbol, generated from rustdoc — **check here before guessing an API name** |
-| `.claude/skills/loco/recipes/` | how to add a model, endpoint, worker, task, mailer, middleware, auth, tests |
+| `src/models/_entities/` | Generated from the DB schema. Never hand-edit |
+| `src/views/` | Rust response structs. Tera templates live in `assets/views/` |
+| `src/dtos/` | `ts-rs` typed API contract (`Page<T>`, `ApiError`); not used by any handler yet |
+| `src/mailers/<name>/<mail>/` | `subject.t`, `html.t`, `text.t`, embedded at compile time |
+| `src/fixtures/` | Seed YAML, also used by tests |
+| `migration/src/` | SeaORM migrations |
+| `.claude/skills/loco/` | Loco skill, also copied to `.agents/skills/loco/` |
 
-The same skill is also copied to **`.agents/skills/loco/`**, where Zed, Cursor and
-other Agent Skills clients look for it; the two copies are identical.
+Read these parts of the skill before writing Loco code:
 
-If your tool supports Agent Skills, it will load `SKILL.md` automatically. If
-not, read it directly — it is a normal markdown file.
+- `SKILL.md`: starting point and task router
+- `doctrine.md`: what good Loco code looks like
+- `workflow.md`: generators and the column DSL
+- `api-index.md`: public `loco_rs` symbols; check here before guessing an API name
+- `recipes/`: how-tos for models, endpoints, workers, auth, tests, and more
 
-## The three rules that prevent most mistakes
+## Development Commands
 
-1. **Generate, then edit.** `cargo loco generate <thing>` writes the file *and*
-   the wiring. Rust has no autoloading; hand-wiring is how "the handler exists
-   but 404s" happens.
-2. **Use the batteries.** This app already has an ORM, queue, scheduler, mailer,
-   task runner, storage, cache, and test harness. Adding a crate for something
-   Loco already does is the most common mistake.
-3. **Fat model, slim controller.** Domain logic on the model; handlers parse,
-   call a model method, and render.
+```sh
+cargo loco start                      # server only, http://localhost:5150
+cargo loco start --server-and-worker  # also processes queued jobs
+cargo loco routes                     # confirm an endpoint is wired
+cargo loco doctor                     # check config and DB connectivity
+cargo loco task user:create email:a@example.com name:"A B" password:"secret"
+cargo loco generate <model|scaffold|controller|worker|mailer|task|migration> <name> ...
+cargo loco db migrate && cargo loco db entities   # after every schema change, in this order
+```
 
-## Before you call it done
+Before calling work done:
 
 ```sh
 cargo fmt --all
@@ -41,7 +61,76 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-## More
+CI lints more strictly than the local command. Reproduce it with:
 
-- Docs: <https://loco.rs/docs/>
-- Framework agent guide: <https://loco.rs/AGENTS.md>
+```sh
+cargo clippy --all-features -- -D warnings -W clippy::pedantic -W clippy::nursery -W rust-2018-idioms
+```
+
+## Code Conventions & Common Patterns
+
+- **Generate, then edit.** Generators write the file, its `mod` line, its registration, and often a test. Hand-wiring is how a handler exists but returns 404. Keep the marker comments `tasks-inject` (`src/app.rs`) and `inject-above` (`migration/src/lib.rs`).
+- **Fat model, slim controller.** Finders and creation go on `impl Model`. State transitions go on `impl ActiveModel`, consume `self`, and return the saved `Model`. Do not add `services/` or `repositories/`.
+
+  ```rust
+  let user = users::Model::find_by_email(&ctx.db, &params.email).await?;
+  let user = user.into_active_model().set_forgot_password_sent(&ctx.db).await?;
+  ```
+
+- **Validation** lives in `Validatable` and runs from `before_save`, which also sets `pid` and `api_key` on insert.
+- **Errors:** handlers return `Result<Response>` and use `?`; models return `ModelResult<T>`. Use typed helpers such as `unauthorized(..)` and `bad_request(..)`, because `Error::string` returns a 500. No `unwrap` or `expect` in handlers or workers.
+- **Dependencies and state:** take `State(ctx): State<AppContext>` in handlers. Workers store a cloned `AppContext`. Read settings from `ctx.config`, never `std::env::var`.
+- **Auth:** add an `auth: auth::JWT` parameter to protect a handler. The claim holds the user's `pid`.
+- **Responses:** never serialize an entity, since `users::Model` contains the password hash and API key. Return a struct from `src/views/` or `src/dtos/`.
+- **Async work:** use a `BackgroundWorker`, never `tokio::spawn`. Recurring work is a `Task` plus a `scheduler:` entry in config.
+- **Transactions:** wrap multi-step invariants in `db.begin()` / `commit()`, as `create_with_password` does.
+- **Batteries first:** check Loco's ORM, queue, scheduler, mailer, storage, and cache before adding a crate.
+- **Naming:** plural tables and models (`users`), `noun:verb` tasks (`user:create`), kebab-case routes, and a `routes()` function per controller.
+
+Existing behavior to know before changing auth:
+
+- `register`, `forgot`, and `reset` return 200 even on duplicate, unknown, or invalid input, to avoid exposing which emails exist.
+- Login does not require a verified email; the response reports `is_verified`.
+- Magic links only work for `@example.com` and `@gmail.com` addresses (`src/controllers/auth.rs`).
+- The password reset email links to `/reset#<token>`, a page that does not exist yet.
+
+## Important Files
+
+- `src/app.rs`: all application wiring
+- `src/models/users.rs`: reference for model code
+- `src/controllers/auth.rs`: reference for JSON endpoints
+- `config/{development,test,production}.yaml`: all settings, including middleware
+- `.cargo/config.toml`: defines the `cargo loco` and `cargo playground` aliases
+- `.github/workflows/ci.yaml`: format, lint, and test jobs
+
+## Runtime/Tooling Preferences
+
+- Stable Rust and Cargo; no toolchain is pinned. There is no Node project, so do not add npm or Bun tooling unless a frontend is requested.
+- Rustfmt uses `max_width = 100`.
+- `Cargo.lock` is committed. Include its changes when dependencies change.
+- **Postgres is required** for both data and the queue. The default is `loco:loco@localhost:5432`, with databases `thor_development` and `thor_test`. The repo has no compose file.
+- **Development mail** goes to SMTP on `localhost:1025`. Run a catcher such as Mailpit, or set `stub: true` under `mailer`.
+- **Queued jobs, including mail, need a worker.** Development and production use `BackgroundQueue`, so plain `cargo loco start` enqueues jobs without running them.
+- **The cache is a no-op** until a `cache:` block is added to config. Writes succeed but nothing is stored.
+- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `HOST`, `MAILER_HOST`, `MAILER_USER`, and `MAILER_PASSWORD`. Redis is not used, despite mentions in CI and a config comment.
+- Put local overrides in `config/*.local.yaml`, which is gitignored.
+
+## Testing & QA
+
+> **Warning:** `config/test.yaml` truncates and recreates its database, and `DATABASE_URL` overrides the default in every environment. Unset it, or point it at a throwaway database, before running `cargo test`.
+
+Tests use Loco's harness, `serial_test`, and `insta`, against a real Postgres.
+
+```sh
+cargo test                                         # everything
+cargo test --test mod requests::auth::can_register # one test
+cargo test --test mod views::                      # view rendering, no database needed
+```
+
+- Tests form one target, `tests/mod.rs`, whose modules mirror `src/`. Declare new files in the matching `mod.rs`.
+- Put `#[serial]` on every test that touches the database.
+- Use `request::<App, _, _>(|request, ctx| async move { .. })` for HTTP tests, and `boot_test::<App>()` for models and tasks. Load fixtures with `seed::<App>(&boot.app_context)`.
+- Mail is stubbed and workers run inline. Assert on `ctx.mailer.unwrap().deliveries()`.
+- Snapshot only the fields under test, never a whole `Model`. Redact changing values with `cleanup_user_model()`. Review `.snap` diffs, and do not commit `.snap.new` files.
+- `init_user_login` in `tests/requests/prepare_data.rs` returns a logged-in, verified user and its token; pass the token to `auth_header`.
+- There is no coverage tooling or threshold. Add request tests for new endpoints and model tests for new domain methods.
