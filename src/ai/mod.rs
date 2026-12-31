@@ -8,6 +8,8 @@ use std::sync::Arc;
 
 use loco_rs::prelude::*;
 
+pub mod agents;
+pub mod prompt;
 pub mod providers;
 pub mod settings;
 
