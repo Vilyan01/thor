@@ -71,7 +71,10 @@ queue:
   uri: <%= get_env(name="QUEUE_URL") %>
   # Dangerously flush all data in the queue table on startup. dangerous operation, make sure that you using this flag only on dev environments or test mode
   dangerously_flush: false
-  
+  # The queue has its own pool. Same timeouts as `database` below; without them
+  # Loco uses 500 ms for both.
+  connect_timeout: <%= get_env(name="DB_CONNECT_TIMEOUT", default="5000") %>
+  idle_timeout: <%= get_env(name="DB_IDLE_TIMEOUT", default="600000") %>
 
 # Mailer Configuration.
 mailer:
@@ -104,10 +107,12 @@ database:
   uri: <%= get_env(name="DATABASE_URL") %>
   # When enabled, the sql query will be logged.
   enable_logging: <%= get_env(name="DB_LOGGING", default="false") %>
-  # Set the timeout duration when acquiring a connection.
-  connect_timeout: <%= get_env(name="DB_CONNECT_TIMEOUT", default="500") %>
-  # Set the idle duration before closing a connection.
-  idle_timeout: <%= get_env(name="DB_IDLE_TIMEOUT", default="500") %>
+  # Milliseconds to wait for a connection, including opening a new one.
+  connect_timeout: <%= get_env(name="DB_CONNECT_TIMEOUT", default="5000") %>
+  # Milliseconds before an idle connection is closed. Keep it well above the
+  # 10 s readiness probe and the queue's poll interval, or each of them has to
+  # open a new connection.
+  idle_timeout: <%= get_env(name="DB_IDLE_TIMEOUT", default="600000") %>
   # Minimum number of connections for a pool.
   min_connections: <%= get_env(name="DB_MIN_CONNECTIONS", default="1") %>
   # Maximum number of connections for a pool. Serving real traffic on the
