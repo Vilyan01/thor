@@ -1,0 +1,19 @@
+# Postgres image, used by the cluster and by the backup job (same pg_dump major).
+image: ghcr.io/cloudnative-pg/postgresql:17.5
+instances: 1
+database: thor
+owner: thor
+storage:
+  size: 10Gi
+  storageClass: longhorn
+
+backup:
+  enabled: true
+  # Cron in `timeZone`.
+  schedule: "0 3 * * *"
+  timeZone: America/Los_Angeles
+  # Dumps kept on the volume.
+  keep: 14
+  storage:
+    size: 5Gi
+    storageClass: longhorn

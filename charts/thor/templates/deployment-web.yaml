@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "thor.fullname" . }}-web
+  labels:
+    {{- include "thor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  # Fixed: workout panel broadcasts stay inside one process.
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "thor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "thor.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      {{- if .Values.worker.separate }}
+      terminationGracePeriodSeconds: 30
+      {{- else }}
+      # Lets a running AI job (300 s timeout) finish before the pod is killed.
+      terminationGracePeriodSeconds: 330
+      {{- end }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "thor.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: thor
+          image: {{ include "thor.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.worker.separate }}
+          args: ["start", "--no-banner"]
+          {{- else }}
+          args: ["start", "--server-and-worker", "--no-banner"]
+          {{- end }}
+          securityContext:
+            {{- include "thor.containerSecurityContext" . | nindent 12 }}
+          env:
+            {{- include "thor.env" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 5150
+          readinessProbe:
+            httpGet:
+              path: /_readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /_ping
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.web | nindent 12 }}

@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+.agents
+target
+bin
+charts
+docs
+design-system
+scripts
+**/*.local.yaml

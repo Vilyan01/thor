@@ -7,9 +7,11 @@
 # secret or a localhost database is worse than one that refuses to boot.
 #
 # The variables this file requires:
-#   DATABASE_URL, JWT_SECRET, HOST, OPENROUTER_API_KEY, OPENROUTER_MODEL, and the
-#   MAILER_* / REDIS_URL set below,
-#   depending on which features you generated.
+#   DATABASE_URL, QUEUE_URL, JWT_SECRET, SESSION_SECRET, HOST,
+#   OPENROUTER_API_KEY, OPENROUTER_MODEL
+#
+# MAILER_ENABLED=true additionally needs MAILER_HOST, MAILER_USER and
+# MAILER_PASSWORD.
 
 # Application logging configuration
 logger:
@@ -75,19 +77,18 @@ queue:
 mailer:
   # SMTP mailer configuration.
   smtp:
-    # Enable/Disable smtp mailer.
-    enable: true
+    # Off unless MAILER_ENABLED=true. With it off, mail jobs fail in the
+    # worker log and nothing is sent.
+    enable: <%= get_env(name="MAILER_ENABLED", default="false") %>
     # SMTP server host. e.x localhost, smtp.gmail.com
-    host: <%= get_env(name="MAILER_HOST") %>
+    host: <%= get_env(name="MAILER_HOST", default="localhost") %>
     # SMTP server port
     port: <%= get_env(name="MAILER_PORT", default="587") %>
-    # Use secure connection (SSL/TLS).
+    # STARTTLS.
     secure: true
     auth:
-      user: <%= get_env(name="MAILER_USER") %>
-      password: <%= get_env(name="MAILER_PASSWORD") %>
-    # Override the SMTP hello name (default is the machine's hostname)
-    # hello_name:
+      user: '<%= get_env(name="MAILER_USER", default="") %>'
+      password: '<%= get_env(name="MAILER_PASSWORD", default="") %>'
 
 # Initializers Configuration
 # initializers:

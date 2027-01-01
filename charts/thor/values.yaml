@@ -1,0 +1,60 @@
+image:
+  repository: ghcr.io/vilyan01/thor
+  # Required. A tag pushed by the Build workflow, e.g. sha-0123abc.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+worker:
+  # false: one Deployment runs server and worker in one process. The workout
+  #        panel updates by itself.
+  # true:  web and worker are separate Deployments. The panel needs a reload,
+  #        because broadcasts do not cross processes.
+  separate: false
+
+ingress:
+  enabled: true
+  className: nginx
+  # Required. Public hostname; the app is told it is served at https://<host>.
+  host: ""
+  annotations:
+    # The workout panel stream is Server-Sent Events.
+    nginx.org/proxy-buffering: "false"
+
+database:
+  # Secret holding the connection URI. CNPG writes <cluster>-app.
+  existingSecret: thor-db-app
+  uriKey: uri
+
+# Secret that must exist before install. Keys: JWT_SECRET, SESSION_SECRET,
+# OPENROUTER_API_KEY, ACCOUNT_PASSWORD, and MAILER_PASSWORD when mailer.enabled.
+existingSecret: thor-secrets
+
+openrouter:
+  # Required. OpenRouter model id.
+  model: ""
+
+# The account created on first deploy. Ignored once an account exists.
+account:
+  # Required.
+  email: ""
+  # Required.
+  name: ""
+
+mailer:
+  enabled: false
+  host: smtp.resend.com
+  port: 587
+  user: resend
+
+logLevel: info
+
+resources:
+  web:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  worker:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}

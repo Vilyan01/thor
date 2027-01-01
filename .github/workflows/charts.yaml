@@ -1,0 +1,55 @@
+name: Charts
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  check:
+    name: Check charts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check chart versions
+        run: scripts/check-chart-versions.sh "$BASE"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - name: Lint and render
+        run: |
+          helm lint charts/thor -f charts/thor/ci/test-values.yaml
+          helm lint charts/thor-db
+          helm template thor charts/thor -f charts/thor/ci/test-values.yaml --set worker.separate=true >/dev/null
+          helm template thor-db charts/thor-db --set backup.enabled=false >/dev/null
+
+  publish:
+    name: Publish charts
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@v4
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+      - name: Push new chart versions
+        run: |
+          repo="oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          for dir in charts/*/; do
+            name="$(helm show chart "$dir" | sed -n 's/^name: //p')"
+            version="$(helm show chart "$dir" | sed -n 's/^version: //p')"
+            if helm show chart "$repo/$name" --version "$version" >/dev/null 2>&1; then
+              echo "$name $version is already published"
+              continue
+            fi
+            helm package "$dir" --destination dist
+            helm push "dist/$name-$version.tgz" "$repo"
+          done

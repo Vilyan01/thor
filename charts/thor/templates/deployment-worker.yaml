@@ -1,0 +1,41 @@
+{{- if .Values.worker.separate }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "thor.fullname" . }}-worker
+  labels:
+    {{- include "thor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "thor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "thor.labels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      # Lets a running AI job (300 s timeout) finish before the pod is killed.
+      terminationGracePeriodSeconds: 330
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "thor.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: thor
+          image: {{ include "thor.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["start", "--worker", "--no-banner"]
+          securityContext:
+            {{- include "thor.containerSecurityContext" . | nindent 12 }}
+          env:
+            {{- include "thor.env" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources.worker | nindent 12 }}
+{{- end }}

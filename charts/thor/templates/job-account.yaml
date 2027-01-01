@@ -1,0 +1,51 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "thor.fullname" . }}-account
+  labels:
+    {{- include "thor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: account
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "thor.labels" . | nindent 8 }}
+        app.kubernetes.io/component: account
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "thor.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: thor
+          image: {{ include "thor.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Kubernetes expands $(VAR) without a shell, so any character is safe.
+          args:
+            - task
+            - user:bootstrap
+            - email:$(ACCOUNT_EMAIL)
+            - name:$(ACCOUNT_NAME)
+            - password:$(ACCOUNT_PASSWORD)
+          securityContext:
+            {{- include "thor.containerSecurityContext" . | nindent 12 }}
+          env:
+            {{- include "thor.env" . | nindent 12 }}
+            - name: ACCOUNT_EMAIL
+              value: {{ required "account.email is required" .Values.account.email | quote }}
+            - name: ACCOUNT_NAME
+              value: {{ required "account.name is required" .Values.account.name | quote }}
+            - name: ACCOUNT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: ACCOUNT_PASSWORD

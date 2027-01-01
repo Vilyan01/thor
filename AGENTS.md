@@ -36,6 +36,7 @@ request → middleware (config/*.yaml) → controller → model method → SeaOR
 | `src/mailers/<name>/<mail>/` | `subject.t`, `html.t`, `text.t`, embedded at compile time |
 | `src/fixtures/` | Seed YAML, also used by tests |
 | `migration/src/` | SeaORM migrations |
+| `charts/` | Helm charts: `thor` (app) and `thor-db` (Postgres). See `docs/deployment.md` |
 | `.claude/skills/loco/` | Loco skill, also copied to `.agents/skills/loco/` |
 
 Read these parts of the skill before writing Loco code:
@@ -92,12 +93,13 @@ cargo clippy --all-features -- -D warnings -W clippy::pedantic -W clippy::nurser
 - **Async work:** use a `BackgroundWorker`, never `tokio::spawn`. Recurring work is a `Task` plus a `scheduler:` entry in config.
 - **Transactions:** wrap multi-step invariants in `db.begin()` / `commit()`, as `create_with_password` does.
 - **Batteries first:** check Loco's ORM, queue, scheduler, mailer, storage, and cache before adding a crate.
+- **Charts:** any change under `charts/<name>/` must raise `version` in that chart's `Chart.yaml` (`MAJOR.MINOR.PATCH`): patch for fixes, minor for new values or resources, major when existing values change meaning. Run `scripts/check-chart-versions.sh origin/main` before committing. CI runs the same check and publishes each new version to `oci://ghcr.io/vilyan01/charts`.
 - **Commits:** use `type(scope): message`, such as `feat(api): add workout endpoint`, with one logical change per commit. See `DEVELOPMENT.md`.
 - **Naming:** plural tables and models (`users`), `noun:verb` tasks (`user:create`), kebab-case routes, and a `routes()` function per controller.
 
 Existing behavior to know before changing auth:
 
-- The app is single-tenant. There is no registration endpoint; `user:create` creates the account, and a second one is refused.
+- The app is single-tenant. There is no registration endpoint; `user:create` creates the account, and a second one is refused. Deployments use `user:bootstrap`, which does nothing once an account exists.
 - `forgot` and `reset` return 200 even on unknown or invalid input, to avoid exposing which emails exist.
 - Login does not require a verified email; the response reports `is_verified`.
 - Magic links only work for `@example.com` and `@gmail.com` addresses (`src/controllers/auth.rs`).
@@ -121,7 +123,7 @@ Existing behavior to know before changing auth:
 - **Development mail** goes to SMTP on `localhost:1025`. `compose.yaml` runs Mailpit there, with an inbox at <http://localhost:8025>. To go without it, set `stub: true` under `mailer`.
 - **Queued jobs, including mail, need a worker.** Development and production use `BackgroundQueue`, so plain `cargo loco start` enqueues jobs without running them.
 - **The cache is a no-op** until a `cache:` block is added to config. Writes succeed but nothing is stored.
-- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `SESSION_SECRET`, `HOST`, `MAILER_HOST`, `MAILER_USER`, `MAILER_PASSWORD`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. Redis is not used, despite mentions in CI and a config comment.
+- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `SESSION_SECRET`, `HOST`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. Mail is off unless `MAILER_ENABLED=true`, which also needs `MAILER_HOST`, `MAILER_USER`, and `MAILER_PASSWORD`. Redis is not used, despite mentions in CI and a config comment.
 - Put local overrides in `config/*.local.yaml`, which is gitignored.
 
 ## Testing & QA

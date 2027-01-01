@@ -1,0 +1,10 @@
+# For `helm lint` and `helm template` only.
+image:
+  tag: sha-0000000
+ingress:
+  host: thor.example.com
+openrouter:
+  model: test/model
+account:
+  email: test@example.com
+  name: Test User
