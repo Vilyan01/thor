@@ -1,7 +1,7 @@
 use loco_rs::prelude::*;
 
 use super::{prompt, tools::Toolbox, Gateway, Message, Usage};
-use crate::models::agent_memories;
+use crate::models::{agent_memories, check_ins};
 
 /// Requests one run may send before it is stopped.
 pub const MAX_TOOL_ROUNDS: usize = 8;
@@ -67,8 +67,9 @@ impl Agent {
         prompt: &str,
         tools: Option<&dyn Toolbox>,
     ) -> Result<AgentReply> {
+        let check_ins = check_ins::Model::list_oldest_first(&ctx.db).await?;
         let memories = agent_memories::Model::list_oldest_first(&ctx.db).await?;
-        let mut request = prompt::build(self, &memories, prompt);
+        let mut request = prompt::build(self, &check_ins, &memories, prompt);
         if let Some(tools) = tools {
             request.tools = tools.specs();
         }

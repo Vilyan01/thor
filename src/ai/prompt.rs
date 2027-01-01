@@ -7,10 +7,11 @@ use chrono::NaiveDate;
 
 use super::{agents::Agent, ChatRequest, Message, Part};
 use crate::models::{
-    agent_memories,
+    agent_memories, check_ins,
     workouts::{Plan, Report},
 };
 
+pub const CHECK_INS_HEADER: &str = "## Check-ins\n\nThe operator's weekly check-ins, oldest first. Ratings run from 1 (low) to 5 (high). Everything after the | is computed by the app: use those numbers exactly as given and never recompute them. The last line is the current state; its calorie and macro targets apply until the next check-in.\n";
 pub const MEMORY_HEADER: &str =
     "## Shared memory\n\nNotes recorded by the trainer and the nutritionist, oldest first.\n";
 pub const MEMORY_PREFIX: &str = "REMEMBER:";
@@ -18,6 +19,77 @@ pub const MEMORY_PREFIX: &str = "REMEMBER:";
 const SHARED: &str = include_str!("prompts/shared.md");
 const WORKOUT_GENERATE: &str = include_str!("prompts/workout_generate.md");
 const WORKOUT_REVIEW: &str = include_str!("prompts/workout_review.md");
+
+/// Renders the check-ins, one line each, so that a new row only ever appends
+/// text: a line refers to earlier rows only. Like the memory, no placeholder
+/// and no trailing text.
+#[must_use]
+pub fn render_check_ins(check_ins: &[check_ins::Model]) -> String {
+    let mut text = CHECK_INS_HEADER.to_owned();
+    for (index, check_in) in check_ins.iter().enumerate() {
+        // Writing to a `String` cannot fail.
+        let _ = write_check_in(&mut text, check_in, &check_ins[..index]);
+    }
+    text
+}
+
+fn write_check_in(
+    text: &mut String,
+    check_in: &check_ins::Model,
+    earlier: &[check_ins::Model],
+) -> std::fmt::Result {
+    let metrics = check_in.metrics();
+    write!(
+        text,
+        "\n- {}: {}, age {}, {} ft {} in, {:.1} lb",
+        check_in.recorded_on,
+        check_in.sex().key(),
+        metrics.age_years,
+        check_in.height_in / 12,
+        check_in.height_in % 12,
+        check_in.weight_lb
+    )?;
+    if let (Some(first), Some(previous)) = (earlier.first(), earlier.last()) {
+        write!(
+            text,
+            " ({:+.1} lb vs previous, {:+.1} lb since first)",
+            check_in.weight_change_lb(previous),
+            check_in.weight_change_lb(first)
+        )?;
+    }
+    if let Some(waist_in) = check_in.waist_in {
+        write!(text, ", waist {waist_in:.1} in")?;
+    }
+    write!(
+        text,
+        ", sleep {:.1} h, energy {}/5, soreness {}/5, hunger {}/5, {} workouts reported in the prior 7 days",
+        check_in.sleep_hours,
+        check_in.energy,
+        check_in.soreness,
+        check_in.hunger,
+        check_in.workouts_reported
+    )?;
+    if let Some(notes) = &check_in.notes {
+        // One line per check-in, whatever the operator typed.
+        let notes: Vec<_> = notes.split_whitespace().collect();
+        write!(text, ". Note: {}", notes.join(" "))?;
+    }
+    write!(text, " | BMI {:.1}", metrics.bmi)?;
+    if let Some(ratio) = metrics.waist_to_height {
+        write!(text, ", waist-to-height {ratio:.2}")?;
+    }
+    write!(
+        text,
+        ", BMR {} kcal, TDEE {} kcal (activity x{}), target {} kcal: protein {} g, fat {} g, carbs {} g",
+        metrics.bmr_kcal,
+        metrics.tdee_kcal,
+        metrics.activity_factor,
+        metrics.calorie_target_kcal,
+        metrics.protein_g,
+        metrics.fat_g,
+        metrics.carbs_g
+    )
+}
 
 /// Renders the shared memory so that a new row only ever appends text. There is
 /// deliberately no placeholder for an empty memory and no trailing text.
@@ -40,15 +112,26 @@ pub fn render_memories(memories: &[agent_memories::Model]) -> String {
 
 /// Builds the request for one agent.
 ///
-/// The preamble and the memory are byte-identical for both agents; the persona
-/// follows them, so switching agents re-reads only the persona and the request.
-/// Never put dates, counters or other per-request values before the last part.
+/// The preamble, the check-ins and the memory are byte-identical for both
+/// agents; the persona follows them, so switching agents re-reads only the
+/// persona and the request. Check-ins change weekly and the memory daily, hence
+/// their order. Never put dates, counters or other per-request values before
+/// the last part.
+///
+/// There are four cacheable parts, and Anthropic allows four cache breakpoints:
+/// merge parts instead of adding a fifth.
 #[must_use]
-pub fn build(agent: Agent, memories: &[agent_memories::Model], prompt: &str) -> ChatRequest {
+pub fn build(
+    agent: Agent,
+    check_ins: &[check_ins::Model],
+    memories: &[agent_memories::Model],
+    prompt: &str,
+) -> ChatRequest {
     ChatRequest {
         messages: vec![
             Message::system(vec![stable(SHARED.trim_end().to_owned())]),
             Message::user(vec![
+                stable(render_check_ins(check_ins)),
                 stable(render_memories(memories)),
                 stable(agent.persona().trim_end().to_owned()),
                 Part::volatile(format!("## Request from the operator\n\n{}", prompt.trim())),

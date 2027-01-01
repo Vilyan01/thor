@@ -71,7 +71,7 @@ async fn report(
         Ok(report) => report,
         Err(invalid) => {
             let panel = Panel::rejected(&workout, plan, &params.amounts, params.notes, &invalid);
-            return reject(&v, turbo, &user, &panel);
+            return reject(&v, &ctx, turbo, &user, &panel).await;
         }
     };
     workout
@@ -130,18 +130,18 @@ fn show(v: &TeraView, turbo: bool, workout: Option<&workouts::Model>) -> Result<
 }
 
 /// Answers `422` with the rejected report form.
-fn reject(v: &TeraView, turbo: bool, user: &users::Model, panel: &Panel) -> Result<Response> {
+async fn reject(
+    v: &TeraView,
+    ctx: &AppContext,
+    turbo: bool,
+    user: &users::Model,
+    panel: &Panel,
+) -> Result<Response> {
     if turbo {
         let stream = replace_panel(v, panel)?;
         return Ok((StatusCode::UNPROCESSABLE_ENTITY, stream).into_response());
     }
-    format::render()
-        .status(StatusCode::UNPROCESSABLE_ENTITY)
-        .view(
-            v,
-            "home/index.html",
-            data!({ "name": user.name, "panel": panel }),
-        )
+    super::page::render_home(v, ctx, user, panel, StatusCode::UNPROCESSABLE_ENTITY).await
 }
 
 fn replace_panel(v: &TeraView, panel: &Panel) -> Result<TurboStream> {

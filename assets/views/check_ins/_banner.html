@@ -1,0 +1,7 @@
+<section id="check-in-banner" class="flex flex-wrap items-center justify-between gap-4 bg-card p-6 sm:p-8">
+  <div class="grid gap-2">
+    <h2 class="heading text-2xl">{{ t(key="check-in-due-title", lang="en-US") }}</h2>
+    <p class="text-muted-foreground">{% if check_in.first %}{{ t(key="check-in-due-first", lang="en-US") }}{% else %}{{ t(key="check-in-due-weekly", lang="en-US") }}{% endif %}</p>
+  </div>
+  <a class="btn btn-ghost" href="/check-ins/new">{{ t(key="check-in-start", lang="en-US") }}</a>
+</section>

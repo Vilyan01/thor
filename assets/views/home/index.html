@@ -16,6 +16,8 @@
     <p class="text-sm font-semibold text-accent">{{ t(key="home-signed-in-as", lang="en-US") }} {{ name }}</p>
     <h1 class="display mt-3 text-6xl">{{ t(key="home-title", lang="en-US") }}</h1>
   </div>
+  {% if check_in.due %}{% include "check_ins/_banner.html" %}{% endif %}
   {% include "workouts/_panel.html" %}
+  {% if check_in.summary %}{% include "check_ins/_summary.html" %}{% endif %}
 </main>
 {% endblock content %}

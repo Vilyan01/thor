@@ -1,0 +1,44 @@
+<section id="check-in-summary" class="grid gap-6 bg-card p-6 sm:p-8">
+  <div class="grid gap-2">
+    <h2 class="heading text-3xl">{{ t(key="check-in-summary-title", lang="en-US") }}</h2>
+    <p class="label">{{ t(key="check-in-summary-recorded", lang="en-US") }} {{ check_in.summary.recorded_on }}</p>
+  </div>
+  <dl class="grid grid-cols-2 gap-6 sm:grid-cols-3">
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-weight", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.weight_lb }} lb</dd>
+    </div>
+    {% if check_in.summary.change_previous %}
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-change-previous", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.change_previous }} lb</dd>
+    </div>
+    {% endif %}
+    {% if check_in.summary.change_first %}
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-change-first", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.change_first }} lb</dd>
+    </div>
+    {% endif %}
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-bmi", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.bmi }}</dd>
+    </div>
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-target", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.calorie_target_kcal }} kcal</dd>
+    </div>
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-protein", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.protein_g }} g</dd>
+    </div>
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-fat", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.fat_g }} g</dd>
+    </div>
+    <div class="grid gap-1">
+      <dt class="label">{{ t(key="check-in-summary-carbs", lang="en-US") }}</dt>
+      <dd class="heading text-3xl">{{ check_in.summary.carbs_g }} g</dd>
+    </div>
+  </dl>
+</section>

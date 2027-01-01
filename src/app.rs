@@ -19,7 +19,7 @@ use crate::{
     controllers,
     data::settings::Settings,
     initializers,
-    models::_entities::{agent_memories, users, workouts},
+    models::_entities::{agent_memories, check_ins, users, workouts},
     tasks,
     workers::{downloader::DownloadWorker, workout_coach},
 };
@@ -66,6 +66,7 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes() // controller routes below
+            .add_route(controllers::check_ins::routes())
             .add_route(controllers::workouts::routes())
             .add_route(controllers::sessions::routes())
             .add_route(controllers::auth::routes())
@@ -87,6 +88,7 @@ impl Hooks for App {
     }
     async fn truncate(ctx: &AppContext) -> Result<()> {
         truncate_table(&ctx.db, agent_memories::Entity).await?;
+        truncate_table(&ctx.db, check_ins::Entity).await?;
         truncate_table(&ctx.db, workouts::Entity).await?;
         truncate_table(&ctx.db, users::Entity).await?;
         Ok(())

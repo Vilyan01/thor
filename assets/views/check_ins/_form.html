@@ -1,0 +1,66 @@
+<form id="check-in-form" action="/check-ins" method="post" class="grid gap-5">
+  {% if form.error %}
+  <div id="check-in-error" role="alert" class="alert-error">
+    <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <p>{{ t(key="check-in-error", lang="en-US") }}</p>
+  </div>
+  {% endif %}
+  <div class="grid gap-2">
+    <label class="label" for="weight_lb">{{ t(key="check-in-weight", lang="en-US") }}</label>
+    <input class="input" id="weight_lb" name="weight_lb" type="number" inputmode="decimal" step="0.1" min="50" max="700" required autocomplete="off" value="{{ form.weight_lb.value }}"{% if form.weight_lb.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="waist_in">{{ t(key="check-in-waist", lang="en-US") }}</label>
+    <input class="input" id="waist_in" name="waist_in" type="number" inputmode="decimal" step="0.1" min="20" max="80" autocomplete="off" value="{{ form.waist_in.value }}"{% if form.waist_in.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="sleep_hours">{{ t(key="check-in-sleep", lang="en-US") }}</label>
+    <input class="input" id="sleep_hours" name="sleep_hours" type="number" inputmode="decimal" step="0.5" min="0" max="16" required autocomplete="off" value="{{ form.sleep_hours.value }}"{% if form.sleep_hours.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="energy">{{ t(key="check-in-energy", lang="en-US") }}</label>
+    <input class="input" id="energy" name="energy" type="number" inputmode="numeric" step="1" min="1" max="5" required autocomplete="off" value="{{ form.energy.value }}"{% if form.energy.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="soreness">{{ t(key="check-in-soreness", lang="en-US") }}</label>
+    <input class="input" id="soreness" name="soreness" type="number" inputmode="numeric" step="1" min="1" max="5" required autocomplete="off" value="{{ form.soreness.value }}"{% if form.soreness.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="hunger">{{ t(key="check-in-hunger", lang="en-US") }}</label>
+    <input class="input" id="hunger" name="hunger" type="number" inputmode="numeric" step="1" min="1" max="5" required autocomplete="off" value="{{ form.hunger.value }}"{% if form.hunger.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+  </div>
+  <div class="grid gap-2">
+    <label class="label" for="notes">{{ t(key="check-in-notes", lang="en-US") }}</label>
+    <textarea class="input h-32 py-3" id="notes" name="notes" maxlength="2000">{{ form.notes.value }}</textarea>
+  </div>
+  <fieldset class="grid gap-5">
+    <legend class="heading text-2xl">{{ t(key="check-in-about", lang="en-US") }}</legend>
+    <p class="text-muted-foreground">{{ t(key="check-in-about-hint", lang="en-US") }}</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="grid gap-2">
+        <label class="label" for="height_ft">{{ t(key="check-in-height-ft", lang="en-US") }}</label>
+        <input class="input" id="height_ft" name="height_ft" type="number" inputmode="numeric" step="1" min="3" max="8" required value="{{ form.height_ft.value }}"{% if form.height_ft.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+      </div>
+      <div class="grid gap-2">
+        <label class="label" for="height_in">{{ t(key="check-in-height-in", lang="en-US") }}</label>
+        <input class="input" id="height_in" name="height_in" type="number" inputmode="numeric" step="1" min="0" max="11" required value="{{ form.height_in.value }}"{% if form.height_in.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+      </div>
+    </div>
+    <div class="grid gap-2">
+      <label class="label" for="sex">{{ t(key="check-in-sex", lang="en-US") }}</label>
+      <div class="relative">
+        <select class="input appearance-none pr-14" id="sex" name="sex" required autocomplete="sex"{% if form.sex.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+          <option value="">{{ t(key="check-in-sex-choose", lang="en-US") }}</option>
+          <option value="male"{% if form.sex.value == "male" %} selected{% endif %}>{{ t(key="check-in-sex-male", lang="en-US") }}</option>
+          <option value="female"{% if form.sex.value == "female" %} selected{% endif %}>{{ t(key="check-in-sex-female", lang="en-US") }}</option>
+        </select>
+        <svg class="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+    <div class="grid gap-2">
+      <label class="label" for="born_on">{{ t(key="check-in-born-on", lang="en-US") }}</label>
+      <input class="input" id="born_on" name="born_on" type="date" required autocomplete="bday" value="{{ form.born_on.value }}"{% if form.born_on.invalid %} aria-invalid="true" aria-describedby="check-in-error"{% endif %}>
+    </div>
+  </fieldset>
+  <button type="submit" class="btn btn-primary mt-2" data-turbo-submits-with="{{ t(key="check-in-submitting", lang="en-US") }}">{{ t(key="check-in-submit", lang="en-US") }}</button>
+</form>

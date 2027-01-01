@@ -319,6 +319,24 @@ impl Model {
             .await?)
     }
 
+    /// Counts the reported workouts in the `days` days before `date`.
+    ///
+    /// # Errors
+    ///
+    /// When the query fails
+    pub async fn count_reported_before(
+        db: &DatabaseConnection,
+        date: NaiveDate,
+        days: u32,
+    ) -> ModelResult<u64> {
+        Ok(Entity::find()
+            .filter(Column::Report.is_not_null())
+            .filter(Column::ScheduledOn.gte(date - Days::new(u64::from(days))))
+            .filter(Column::ScheduledOn.lt(date))
+            .count(db)
+            .await?)
+    }
+
     /// Claims `date` for a generation job: creates the row, or restarts one
     /// whose generation failed or stalled.
     ///

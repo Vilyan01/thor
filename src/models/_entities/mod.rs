@@ -3,5 +3,6 @@
 pub mod prelude;
 
 pub mod agent_memories;
+pub mod check_ins;
 pub mod users;
 pub mod workouts;
