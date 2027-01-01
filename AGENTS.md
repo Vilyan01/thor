@@ -36,6 +36,7 @@ request → middleware (config/*.yaml) → controller → model method → SeaOR
 | `src/mailers/<name>/<mail>/` | `subject.t`, `html.t`, `text.t`, embedded at compile time |
 | `src/fixtures/` | Seed YAML, also used by tests |
 | `migration/src/` | SeaORM migrations |
+| `charts/` | Helm charts: `thor` (app) and `thor-db` (Postgres). See `docs/deployment.md` |
 | `.claude/skills/loco/` | Loco skill, also copied to `.agents/skills/loco/` |
 
 Read these parts of the skill before writing Loco code:
@@ -92,6 +93,7 @@ cargo clippy --all-features -- -D warnings -W clippy::pedantic -W clippy::nurser
 - **Async work:** use a `BackgroundWorker`, never `tokio::spawn`. Recurring work is a `Task` plus a `scheduler:` entry in config.
 - **Transactions:** wrap multi-step invariants in `db.begin()` / `commit()`, as `create_with_password` does.
 - **Batteries first:** check Loco's ORM, queue, scheduler, mailer, storage, and cache before adding a crate.
+- **Charts:** any change under `charts/<name>/` must raise `version` in that chart's `Chart.yaml` (`MAJOR.MINOR.PATCH`): patch for fixes, minor for new values or resources, major when existing values change meaning. Run `scripts/check-chart-versions.sh origin/main` before committing. CI runs the same check and publishes each new version to `oci://ghcr.io/vilyan01/charts`.
 - **Commits:** use `type(scope): message`, such as `feat(api): add workout endpoint`, with one logical change per commit. See `DEVELOPMENT.md`.
 - **Naming:** plural tables and models (`users`), `noun:verb` tasks (`user:create`), kebab-case routes, and a `routes()` function per controller.
 

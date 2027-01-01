@@ -1,0 +1,23 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: thor-db
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: thor-db-{{ .Chart.Version }}
+  annotations:
+    helm.sh/resource-policy: keep
+    # Argo CD honors `keep` when an app is deleted, but not when it prunes.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  instances: {{ .Values.instances }}
+  imageName: {{ .Values.image }}
+  bootstrap:
+    initdb:
+      database: {{ .Values.database }}
+      owner: {{ .Values.owner }}
+  storage:
+    size: {{ .Values.storage.size }}
+    storageClass: {{ .Values.storage.storageClass }}

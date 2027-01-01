@@ -1,0 +1,8 @@
+apiVersion: v2
+name: thor-db
+description: Postgres for Thor, a CloudNativePG cluster with a nightly pg_dump
+type: application
+version: 0.1.0
+appVersion: "17.5"
+sources:
+  - https://github.com/Vilyan01/thor

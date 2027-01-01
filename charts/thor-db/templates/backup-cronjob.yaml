@@ -1,0 +1,70 @@
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-backup
+  labels:
+    app.kubernetes.io/name: thor-db
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: thor-db-{{ .Chart.Version }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: thor-db
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/managed-by: {{ .Release.Service }}
+        helm.sh/chart: thor-db-{{ .Chart.Version }}
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: thor-db
+            app.kubernetes.io/instance: {{ .Release.Name }}
+            app.kubernetes.io/managed-by: {{ .Release.Service }}
+            helm.sh/chart: thor-db-{{ .Chart.Version }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # The image's `postgres` user.
+          securityContext:
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+          containers:
+            - name: backup
+              image: {{ .Values.image }}
+              env:
+                - name: KEEP
+                  value: {{ .Values.backup.keep | quote }}
+                - name: PREFIX
+                  value: {{ .Values.database | quote }}
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Release.Name }}-app
+                      key: uri
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  rm -f /backups/*.partial
+                  file="/backups/${PREFIX}-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  pg_dump --format=custom --file="${file}.partial" --dbname="${DATABASE_URL}"
+                  mv "${file}.partial" "${file}"
+                  ls -1t /backups/*.dump | tail -n +"$((KEEP + 1))" | xargs -r rm -f --
+                  ls -lh /backups
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: {{ .Release.Name }}-backups
+{{- end }}
