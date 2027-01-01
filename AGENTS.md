@@ -121,7 +121,7 @@ Existing behavior to know before changing auth:
 - **Development mail** goes to SMTP on `localhost:1025`. `compose.yaml` runs Mailpit there, with an inbox at <http://localhost:8025>. To go without it, set `stub: true` under `mailer`.
 - **Queued jobs, including mail, need a worker.** Development and production use `BackgroundQueue`, so plain `cargo loco start` enqueues jobs without running them.
 - **The cache is a no-op** until a `cache:` block is added to config. Writes succeed but nothing is stored.
-- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `SESSION_SECRET`, `HOST`, `MAILER_HOST`, `MAILER_USER`, `MAILER_PASSWORD`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. Redis is not used, despite mentions in CI and a config comment.
+- Production requires `DATABASE_URL`, `QUEUE_URL`, `JWT_SECRET`, `SESSION_SECRET`, `HOST`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`. Mail is off unless `MAILER_ENABLED=true`, which also needs `MAILER_HOST`, `MAILER_USER`, and `MAILER_PASSWORD`. Redis is not used, despite mentions in CI and a config comment.
 - Put local overrides in `config/*.local.yaml`, which is gitignored.
 
 ## Testing & QA
