@@ -1,0 +1,53 @@
+{
+  "SRLegacyFoods": [
+    {
+      "foodClass": "FinalFood",
+      "description": "Onions, raw",
+      "foodNutrients": [
+        { "type": "FoodNutrient", "id": 1, "nutrient": { "id": 1003, "number": "203", "name": "Protein", "unitName": "g" }, "amount": 1.1 },
+        { "nutrient": { "id": 1004 }, "amount": 0.1 },
+        { "nutrient": { "id": 1005 }, "amount": 9.34 },
+        { "nutrient": { "id": 1008 }, "amount": 40.0 },
+        { "nutrient": { "id": 1062 }, "amount": 166.0 },
+        { "nutrient": { "id": 1079 }, "amount": 1.7 },
+        { "nutrient": { "id": 2000 }, "amount": 4.24 },
+        { "nutrient": { "id": 1093 }, "amount": 4.0 }
+      ],
+      "ndbNumber": 11282,
+      "dataType": "SR Legacy",
+      "foodCategory": { "description": "Vegetables and Vegetable Products" },
+      "fdcId": 170000,
+      "foodPortions": [
+        { "id": 1, "amount": 1.0, "measureUnit": { "id": 9999, "name": "undetermined" }, "modifier": "cup, chopped", "gramWeight": 160.0 },
+        { "id": 2, "amount": 1.0, "measureUnit": { "id": 9999, "name": "undetermined" }, "modifier": "slice", "gramWeight": 0.0 }
+      ]
+    },
+    {
+      "description": "Mystery powder",
+      "foodNutrients": [
+        { "nutrient": { "id": 1003 }, "amount": 5.0 },
+        { "nutrient": { "id": 1004 }, "amount": 1.0 },
+        { "nutrient": { "id": 1008 }, "amount": 100.0 }
+      ],
+      "dataType": "SR Legacy",
+      "fdcId": 170001
+    }
+  ],
+  "FoundationFoods": [
+    {
+      "description": "Hummus, commercial",
+      "foodNutrients": [
+        { "nutrient": { "id": 2047 }, "amount": 229.0 },
+        { "nutrient": { "id": 1003 }, "amount": 7.35 },
+        { "nutrient": { "id": 1004 } },
+        { "nutrient": { "id": 1085 }, "amount": 17.1 },
+        { "nutrient": { "id": 1005 }, "amount": 14.9 }
+      ],
+      "dataType": "Foundation",
+      "fdcId": 321358,
+      "foodPortions": [
+        { "amount": 2.0, "measureUnit": { "name": "tablespoon" }, "gramWeight": 33.9 }
+      ]
+    }
+  ]
+}

@@ -2,5 +2,7 @@
 
 pub use super::agent_memories::Entity as AgentMemories;
 pub use super::check_ins::Entity as CheckIns;
+pub use super::foods::Entity as Foods;
+pub use super::recipes::Entity as Recipes;
 pub use super::users::Entity as Users;
 pub use super::workouts::Entity as Workouts;

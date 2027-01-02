@@ -18,6 +18,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1" }
 tokio = { version = "1.45", default-features = false, features = [
   "rt-multi-thread",
+  "time",
 ] }
 async-trait = { version = "0.1" }
 axum = { version = "0.8" }
@@ -45,6 +46,13 @@ fluent-templates = { version = "0.15", features = ["tera"] }
 unic-langid = { version = "0.9" }
 # /view engine
 axum-extra = { version = "0.10", features = ["form"] }
+# reads the USDA food downloads
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# `cargo loco db entities` skips these. The generator would map their `vector`
+# columns to `String`, and every read would fail.
+[package.metadata.db.entity]
+ignore-tables = "food_embeddings,recipe_embeddings"
 
 [[bin]]
 name = "thor-cli"

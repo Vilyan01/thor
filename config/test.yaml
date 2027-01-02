@@ -117,6 +117,8 @@ settings:
   # IANA zone that decides which date "today" is.
   time_zone: America/Los_Angeles
   ai:
+    embeddings:
+      kind: stub
     provider:
       kind: stub
       reply: "Stub reply.\nREMEMBER: stub note one\nREMEMBER: stub note two"

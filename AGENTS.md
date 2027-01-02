@@ -4,7 +4,7 @@
 
 Thor is a single-user fitness app, planned around two cooperating AI agents: a personal trainer and a nutritionist. They share memory in Postgres, and the app is used mostly from an iPad. Read `PRODUCT.md` before designing a feature.
 
-**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails) plus a cookie-session login page, the agent foundation (an AI gateway with tool calling, both agents, their shared memory, and the `agent:ask` task), today's workout on the signed-in home page (the trainer builds it, the operator reports it, and the trainer reviews it), and a weekly check-in (`/check-ins/new`) that the home page asks for once the last one is 7 days old. There is no nutrition plan or vacation code. Read `design-system/thor/MASTER.md` before building a page. `README.md` is starter boilerplate.
+**Current state:** the [Loco](https://loco.rs) 1.4 SaaS starter (users, JWT auth, auth emails) plus a cookie-session login page, the agent foundation (an AI gateway with tool calling, both agents, their shared memory, and the `agent:ask` task), today's workout on the signed-in home page (the trainer builds it, the operator reports it, and the trainer reviews it), and a weekly check-in (`/check-ins/new`) that the home page asks for once the last one is 7 days old. Foods, dinner recipes and their embeddings can be imported, but no agent uses them yet. There is no nutrition plan or vacation code. Read `design-system/thor/MASTER.md` before building a page. `README.md` is starter boilerplate.
 
 ## Architecture & Data Flow
 
@@ -22,6 +22,8 @@ request → middleware (config/*.yaml) → controller → model method → SeaOR
 - `src/ai/` is the AI gateway. `settings.ai.provider.kind` in config selects the provider: `stub` in development and tests, `openrouter` in production. `llama_cpp` is opt-in through `config/development.local.yaml`; see `docs/llama-cpp.md`. `src/ai/agents.rs` defines the trainer (Thor) and the nutritionist (Loki), whose notes are shared through `agent_memories`.
 - `src/ai/prompt.rs` orders the prompt from most to least stable so providers can cache the prefix. Keep dates and other per-request values in the last part, and never update or delete `agent_memories` rows.
 - `src/models/check_ins.rs` holds the weekly check-in and every number derived from it (`Model::metrics`): BMI, BMR, TDEE, the calorie target and the macros. They are computed in Rust and rendered into both agents' prompts by `prompt::render_check_ins`; a model never calculates them. **Nutrition plan, when it is built:** take the calorie and macro targets from `check_ins::Model::metrics` of the latest check-in, validate what Loki saves against them in the tool (as `Plan::parse` does for workouts), and use the `hunger` rating and notes as Loki's input. Do not let Loki derive or store its own targets.
+- `foods` (USDA, amounts per 100 g) and `recipes` (amounts per serving) are filled by the tasks `foods:import` and `recipes:import` from the sources in `settings.nutrition`. Imports never delete rows.
+- `embeddings:backfill` stores a pgvector embedding for every food and recipe, and `src/models/embeddings.rs` searches them. `food_embeddings` and `recipe_embeddings` are not entities: `Cargo.toml` excludes them from `db entities`, because the generator cannot map `vector` columns. Keep a new vector table in that list too.
 - Agents call tools through the `Toolbox` trait in `src/ai/tools.rs`. A tool validates its arguments and answers with the list of errors, so the model can correct them.
 - `src/workers/workout_coach.rs` runs the trainer for one row of `workouts` and pushes the new panel to open pages over SSE (`GET /workouts/stream`). Broadcasts stay inside one process, so the page only updates by itself with `cargo loco start --server-and-worker`; with a separate worker it needs a reload.
 - `settings.time_zone` in config decides which date is today. Use `Settings::today()` (`src/data/settings.rs`), never the server's local date.
@@ -58,6 +60,7 @@ cargo loco routes                     # confirm an endpoint is wired
 cargo loco doctor                     # check config and DB connectivity
 cargo loco task user:create email:a@example.com name:"A B" password:"secret"
 cargo loco task agent:ask agent:trainer prompt:"How should I start?"
+cargo loco task foods:import          # then recipes:import, then embeddings:backfill
 cargo loco generate <model|scaffold|controller|worker|mailer|task|migration> <name> ...
 cargo loco db migrate && cargo loco db entities   # after every schema change, in this order
 ```
@@ -120,7 +123,7 @@ Existing behavior to know before changing auth:
 - Stable Rust and Cargo; no toolchain is pinned. There is no Node project, so do not add npm or Bun tooling unless a frontend is requested.
 - Rustfmt uses `max_width = 100`.
 - `Cargo.lock` is committed. Include its changes when dependencies change.
-- **Postgres is required** for both data and the queue. The default is `loco:loco@localhost:5432`, with databases `thor_development` and `thor_test`. `compose.yaml` provides both; `docker compose down -v` deletes their data.
+- **Postgres is required** for both data and the queue. The default is `loco:loco@localhost:5432`, with databases `thor_development` and `thor_test`. `compose.yaml` provides both; `docker compose down -v` deletes their data. The server needs the `vector` extension (pgvector).
 - **Development mail** goes to SMTP on `localhost:1025`. `compose.yaml` runs Mailpit there, with an inbox at <http://localhost:8025>. To go without it, set `stub: true` under `mailer`.
 - **Queued jobs, including mail, need a worker.** Development and production use `BackgroundQueue`, so plain `cargo loco start` enqueues jobs without running them.
 - **The cache is a no-op** until a `cache:` block is added to config. Writes succeed but nothing is stored.

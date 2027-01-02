@@ -15,11 +15,11 @@ use std::path::Path;
 
 #[allow(unused_imports)]
 use crate::{
-    ai::{settings::AiSettings, Gateway},
+    ai::{embeddings::Embedder, settings::AiSettings, Gateway},
     controllers,
     data::settings::Settings,
     initializers,
-    models::_entities::{agent_memories, check_ins, users, workouts},
+    models::_entities::{agent_memories, check_ins, foods, recipes, users, workouts},
     tasks,
     workers::{downloader::DownloadWorker, workout_coach},
 };
@@ -52,6 +52,8 @@ impl Hooks for App {
     async fn after_context(ctx: AppContext) -> Result<AppContext> {
         let settings = AiSettings::from_config(&ctx.config)?;
         ctx.shared_store.insert(Gateway::from_settings(&settings)?);
+        ctx.shared_store
+            .insert(Embedder::from_settings(&settings.embeddings)?);
         ctx.shared_store.insert(Broadcaster::default());
         // An unknown time zone should fail at boot, not on the first page view.
         Settings::from_config(&ctx.config)?.today()?;
@@ -81,6 +83,9 @@ impl Hooks for App {
     #[allow(unused_variables)]
     fn register_tasks(tasks: &mut Tasks) {
         tasks.register(tasks::user_bootstrap::UserBootstrap);
+        tasks.register(tasks::foods_import::FoodsImport);
+        tasks.register(tasks::recipes_import::RecipesImport);
+        tasks.register(tasks::embeddings_backfill::EmbeddingsBackfill);
         // tasks-inject (do not remove)
         tasks.register(tasks::agent_ask::AgentAsk);
         tasks.register(tasks::user_create::UserCreate);
@@ -89,6 +94,8 @@ impl Hooks for App {
     async fn truncate(ctx: &AppContext) -> Result<()> {
         truncate_table(&ctx.db, agent_memories::Entity).await?;
         truncate_table(&ctx.db, check_ins::Entity).await?;
+        truncate_table(&ctx.db, foods::Entity).await?;
+        truncate_table(&ctx.db, recipes::Entity).await?;
         truncate_table(&ctx.db, workouts::Entity).await?;
         truncate_table(&ctx.db, users::Entity).await?;
         Ok(())

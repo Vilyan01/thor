@@ -14,6 +14,7 @@ struct Root {
 #[derive(Clone, Deserialize)]
 pub struct AiSettings {
     pub provider: ProviderSettings,
+    pub embeddings: EmbeddingSettings,
 }
 
 impl AiSettings {
@@ -36,6 +37,21 @@ pub enum ProviderSettings {
     OpenRouter(OpenRouterSettings),
     #[serde(rename = "stub")]
     Stub(StubSettings),
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(tag = "kind")]
+pub enum EmbeddingSettings {
+    #[serde(rename = "openai_compatible")]
+    OpenAiCompatible {
+        base_url: String,
+        #[serde(default)]
+        api_key: Option<String>,
+        model: String,
+        timeout_secs: u64,
+    },
+    #[serde(rename = "stub")]
+    Stub,
 }
 
 #[derive(Clone, Deserialize)]

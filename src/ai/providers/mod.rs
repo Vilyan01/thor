@@ -87,6 +87,15 @@ pub(crate) fn with_tool_fields(mut json: Value, message: &Message) -> Value {
     json
 }
 
+/// The error for a non-2xx reply: the message in the body, or its start.
+pub(crate) fn http_error(provider: &str, status: u16, body: &str) -> Error {
+    let message = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|json| json.pointer("/error/message")?.as_str().map(str::to_owned))
+        .unwrap_or_else(|| body.chars().take(MAX_ERROR_CHARS).collect());
+    Error::string(&format!("{provider} returned HTTP {status}: {message}"))
+}
+
 /// Parses an OpenAI-compatible chat completion.
 ///
 /// # Errors
@@ -94,20 +103,12 @@ pub(crate) fn with_tool_fields(mut json: Value, message: &Message) -> Value {
 /// When the status is not 2xx, the body is not JSON, or it holds neither
 /// content nor tool calls
 pub fn parse_response(provider: &str, status: u16, body: &str) -> Result<ChatResponse> {
-    let json = serde_json::from_str::<Value>(body);
-
     if !(200..300).contains(&status) {
-        let message = json
-            .ok()
-            .and_then(|json| json.pointer("/error/message")?.as_str().map(str::to_owned))
-            .unwrap_or_else(|| body.chars().take(MAX_ERROR_CHARS).collect());
-        return Err(Error::string(&format!(
-            "{provider} returned HTTP {status}: {message}"
-        )));
+        return Err(http_error(provider, status, body));
     }
 
-    let json =
-        json.map_err(|_| Error::string(&format!("{provider} returned an unreadable response")))?;
+    let json = serde_json::from_str::<Value>(body)
+        .map_err(|_| Error::string(&format!("{provider} returned an unreadable response")))?;
     let content = json
         .pointer("/choices/0/message/content")
         .and_then(Value::as_str)

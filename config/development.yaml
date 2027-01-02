@@ -138,6 +138,8 @@ settings:
   # IANA zone that decides which date "today" is.
   time_zone: America/Los_Angeles
   ai:
+    embeddings:
+      kind: stub
     # `kind` selects the provider: llama_cpp, openrouter or stub.
     # The stub returns a fixed reply without a model. To use a real one, override
     # this block in config/development.local.yaml; see docs/llama-cpp.md.
@@ -156,3 +158,26 @@ settings:
             - { name: "Easy row", equipment: rowing_machine, sets: 1, unit: minutes, target: 10, load: null, rest_seconds: 0, notes: null }
         save_workout_review:
           feedback: "Stub review: solid work. Same plan next time."
+  nutrition:
+    # Sent with every import request so site owners can identify the client.
+    user_agent: "thor-fitness/0.1 (personal meal planner; single user)"
+    foods:
+      # USDA FoodData Central JSON downloads (CC0). Releases: https://fdc.nal.usda.gov/download-datasets
+      datasets:
+        - https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip
+        - https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip
+    recipes:
+      # Pause before every request to a recipe site.
+      delay_ms: 1000
+      max_listing_pages: 30
+      sources:
+        - key: budgetbytes
+          link_pattern: '<article class="post-summary[^"]*"><a href="(https://www\.budgetbytes\.com/[^"]+)"'
+          listings:
+            - { url: "https://www.budgetbytes.com/category/recipes/slow-cooker/", method: slow_cooker }
+            - { url: "https://www.budgetbytes.com/category/recipes/one-pot/", method: one_pot }
+        - key: myplate
+          sitemap:
+            url: https://myplate.food/sitemap-recipes-en.xml
+            pattern: '^https://myplate\.food/recipes/[^/]+$'
+          categories: ["Main dish", "Soup"]

@@ -9,6 +9,7 @@ use std::{ops::AddAssign, sync::Arc};
 use loco_rs::prelude::*;
 
 pub mod agents;
+pub mod embeddings;
 pub mod prompt;
 pub mod providers;
 pub mod settings;
