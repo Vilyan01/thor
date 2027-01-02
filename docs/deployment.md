@@ -130,6 +130,13 @@ Wait until the database is ready before you deploy the app:
 kubectl --context pride -n thor wait --for=condition=Ready cluster/thor-db --timeout=10m
 ```
 
+The app's migrations need the `vector` extension, and its database role may not create it, so run this once:
+
+```sh
+kubectl --context pride -n thor exec thor-db-1 -c postgres -- \
+  psql -d thor -c 'CREATE EXTENSION IF NOT EXISTS vector'
+```
+
 Keep the name `thor-db`. Argo CD uses the application name as the release name, and the app reads its connection from the secret `<release>-app`. With another name, set `database.existingSecret` in the app's values to match.
 
 The Postgres cluster and the backup volume stay when the release is deleted, and Argo CD never prunes them. To delete them and all their data:
