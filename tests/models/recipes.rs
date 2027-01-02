@@ -110,6 +110,8 @@ fn from_html_reports_why_a_page_is_skipped() {
     // A skillet and a grill are two vessels.
     assert_eq!(skip("slow cooker", "grill"), Skip::Method);
     assert_eq!(skip("proteinContent", "protein"), Skip::Nutrition);
+    assert_eq!(skip("310 calories", "1,201 calories"), Skip::Calories);
+    assert!(parse(&PLAIN.replace("310 calories", "1,200 calories")).is_ok());
     assert_eq!(skip("6 servings", "a crowd"), Skip::Servings);
     assert_eq!(skip("recipeIngredient", "ingredients"), Skip::Incomplete);
 }

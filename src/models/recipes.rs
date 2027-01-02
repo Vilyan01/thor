@@ -9,6 +9,10 @@ pub use super::_entities::recipes::{ActiveModel, Column, Entity, Model};
 use super::embeddings::Embeddable;
 pub type Recipes = Entity;
 
+/// Most calories per serving to believe. Some sites publish the numbers of a
+/// whole batch, or of fat that is drained off, as one serving.
+pub const MAX_KCAL: f64 = 1200.0;
+
 /// Keeps the text below the input limit of embedding models.
 const EMBEDDING_CHARS: usize = 6000;
 
@@ -87,6 +91,7 @@ pub enum Skip {
     Category,
     Method,
     Nutrition,
+    Calories,
     Servings,
     Incomplete,
 }
@@ -99,6 +104,7 @@ impl Skip {
             Self::Category => "category",
             Self::Method => "method",
             Self::Nutrition => "nutrition",
+            Self::Calories => "calories",
             Self::Servings => "servings",
             Self::Incomplete => "incomplete",
         }
@@ -214,6 +220,9 @@ impl Draft {
         let protein_g = nutrition("proteinContent").ok_or(Skip::Nutrition)?;
         let fat_g = nutrition("fatContent").ok_or(Skip::Nutrition)?;
         let carbs_g = nutrition("carbohydrateContent").ok_or(Skip::Nutrition)?;
+        if kcal > MAX_KCAL {
+            return Err(Skip::Calories);
+        }
 
         let servings = servings(&recipe["recipeYield"]).ok_or(Skip::Servings)?;
         let description = strings(&recipe["description"])
